@@ -59,7 +59,7 @@ def vendor(fb, dest):
                 raise RuntimeError('vendor has no etc/sensors')
             print('vendor: %d files' % tree(src, dest + '/vendor/etc/sensors'))
     finally:
-        fb.run('losetup', '--detach', dev)
+        fb.detach(dev)
 
 
 def persist(fb, dest, refresh):

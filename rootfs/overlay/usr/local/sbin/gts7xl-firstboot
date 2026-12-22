@@ -11,6 +11,7 @@ ETC=os.environ.get('GTS7XL_ETC','/etc/gts7xl')
 NMCONF=os.environ.get('GTS7XL_NMCONF','/etc/NetworkManager/conf.d')
 NETLINK=os.environ.get('GTS7XL_NETLINK','/etc/systemd/network')
 PL='/dev/disk/by-partlabel/'
+DM='/dev/mapper/'
 # Samsung's stock images, downloaded by Galaxy Companion when super holds another Android
 STOCK=os.environ.get('GALAXY_COMPANION_STOCK','/var/lib/galaxy-companion/stock')
 AMPS={'0040':'_r','0041':'','0042':'_br','0043':'_b'}
@@ -61,16 +62,35 @@ def super_extents(name):
     raise RuntimeError(name+' not found in super')
 
 def attach(name):
-    """Read-only loop device for a logical partition: the stock image if there is one, else super."""
+    """Read-only block device for a logical partition: the stock image if there is one, else super.
+
+    One extent becomes a loop device. Several extents (stock firmware can split
+    vendor into 8) are joined with a read-only device-mapper linear table over
+    super, so nothing is copied and nothing is ever written. Undo with detach().
+    """
     img=os.path.join(STOCK,name+'.img')
     if os.path.isfile(img):
         return run('losetup','--find','--show','--read-only',img).strip()
     ext=super_extents(name)
-    if len(ext)>1:
-        raise RuntimeError(name+' is split into %d pieces, not supported yet'%len(ext))
-    sectors,start=ext[0]
-    return run('losetup','--find','--show','--read-only','--offset',str(start*512),
-               '--sizelimit',str(sectors*512),os.path.realpath(PL+'super')).strip()
+    sup=os.path.realpath(PL+'super')
+    if len(ext)==1:
+        sectors,start=ext[0]
+        return run('losetup','--find','--show','--read-only','--offset',str(start*512),
+                   '--sizelimit',str(sectors*512),sup).strip()
+    dm='gts7xl-%s-ro-%d'%(name,os.getpid())
+    table,pos=[],0
+    for sectors,start in ext:
+        table.append('%d %d linear %s %d'%(pos,sectors,sup,start))
+        pos+=sectors
+    subprocess.run(['dmsetup','create','--readonly',dm],input='\n'.join(table)+'\n',
+                   check=True,capture_output=True,text=True)
+    run('udevadm','settle','--timeout=10')
+    return DM+dm
+
+def detach(dev):
+    """Remove a device made by attach()."""
+    if dev.startswith(DM): run('dmsetup','remove','--retry',dev[len(DM):])
+    else: run('losetup','--detach',dev)
 
 def copy(src,dst):
     os.makedirs(os.path.dirname(dst),exist_ok=True)
@@ -127,7 +147,7 @@ def vendor():
             for e in ('.wmfw','.bin'):
                 copy(need(src+e),DEST+'/cirrus/cs35l41-dsp1-spk-prot'+e)
     finally:
-        run('losetup','--detach',dev)
+        detach(dev)
 
 def num(path):
     return int(open(path,'rb').read().split(b'\0')[0])
