@@ -5,3 +5,5 @@ gts7xl-fingerprint
 libfprint-gts7xl
 fprintd-gts7xl
 galaxy-companion
+pacman-contrib
+fakeroot
