@@ -65,6 +65,16 @@ Status legend: ✅ done, 🟡 partly, ❌ open, ⛔ not possible on this hardwar
 - incremental-fs: needed for CTS (adb install --incremental); not in mainline:
   carry it or document the failure.
 
+### Kernel version vs Android 17 (decision 2026-12-27)
+
+Android 17 r2 only supports LTS kernels (6.12, 6.18). Its network module's BPF
+programs stop at 7.3: above that only 27Q2 variants exist, which this release's
+loader skips, so netd aborts (`prog_netd_ingress_stats` missing) and init reboots.
+The user chose to keep mainline 7.4 and patch AOSP (patches/packages_modules_Connectivity:
+the 26Q2 variants of ingress stats, getsockopt and setsockopt without the 7.3
+upper bound). ⛔ Not compliant; the compliant path is a 6.18 LTS kernel with our
+patches backported (long-term).
+
 ## 7. Hardware features (declare only what works)
 
 Feature XMLs in vendor must match reality (CTS checks each one): drop compass
