@@ -2,6 +2,7 @@
 # pacman -Syu then keeps these installed and updated (add a line to ship a new one)
 linux-gts7xl
 gts7xl-fingerprint
+gts7xl-display
 libfprint-gts7xl
 fprintd-gts7xl
 galaxy-companion

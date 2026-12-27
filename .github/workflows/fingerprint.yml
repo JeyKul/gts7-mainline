@@ -1,7 +1,7 @@
 name: Build fingerprint packages
 
-# libfprint-gts7xl, fprintd-gts7xl and gts7xl-fingerprint for the [gts7xl]
-# pacman repo. Only needed when fingerprint/ changes; "Build kernel" keeps
+# libfprint-gts7xl, fprintd-gts7xl, gts7xl-fingerprint and gts7xl-display for the
+# [gts7xl] pacman repo. Only needed when fingerprint/ or display/ changes; "Build kernel" keeps
 # them in the repo database. Started by hand: gh workflow run fingerprint.yml
 on:
   workflow_dispatch:

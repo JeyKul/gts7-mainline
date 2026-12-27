@@ -73,7 +73,7 @@ is busy, Wi-Fi wakes for messages, music keeps playing with the screen off.
 ### OLED care (user ideas 2026-12-27)
 - [ ] Burn-in protection: move static UI (Plasma panel, clock, tray) by a few pixels every few minutes; KWin effect or script, also for GNOME (Shell extension)
 - [ ] Battery with the screen on: panel ACL (stock acl_on_tx_cmds / acl_off) = Samsung's automatic current limiting, a panel-side power save for bright content; expose it in the panel driver and Galaxy Companion
-- [ ] Pixel shift overlay like crDroid's: a full-screen overlay that switches off a share of the pixels in a pattern and shuffles which ones every few seconds/minutes, so no pixel stays lit all the time (less burn-in) and fewer pixels draw current (battery with the screen on). wlr-layer-shell overlay like fpspot-wl, or a KWin effect (shader, no extra copy); strength selectable in Galaxy Companion
+- [x] Pixel shift overlay like crDroid's (2026-12-27: `display/`, package gts7xl-display, Companion > Other > Display; light 1/4 or medium 1/2 off, moves every 30 s/1 min/5 min, out of the way while the fingerprint is lit; still to check: over the lock screen, fingerprint unlock with it on, current drawn): a full-screen overlay that switches off a share of the pixels in a pattern and shuffles which ones every few seconds/minutes, so no pixel stays lit all the time (less burn-in) and fewer pixels draw current (battery with the screen on). wlr-layer-shell overlay like fpspot-wl, or a KWin effect (shader, no extra copy); strength selectable in Galaxy Companion
 
 ### Fingerprint UX
 - [ ] gts7xl-fp-extract, gts7xl-firstboot (with attach()) and fp-icon into the gts7xl-fingerprint package (now installer overlay only; this tablet got them by hand)

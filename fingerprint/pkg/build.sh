@@ -1,6 +1,6 @@
 #!/bin/bash
 # SPDX-License-Identifier: MIT
-# Build libfprint-gts7xl, fprintd-gts7xl and gts7xl-fingerprint with makepkg in
+# Build libfprint-gts7xl, fprintd-gts7xl, gts7xl-fingerprint and gts7xl-display with makepkg in
 # an Arch Linux ARM chroot. Run as root on aarch64, or on x86_64 with
 # qemu-user-static binfmt (F flag), like rootfs/arch-install.sh.
 # Usage: build.sh <ArchLinuxARM-aarch64-latest.tar.gz> <output dir>
@@ -23,7 +23,7 @@ grep -q '^DisableSandbox' "$A/etc/pacman.conf" || sed -i '/^\[options\]/a Disabl
 
 # The sources the PKGBUILDs use, owned by the build user
 mkdir -p "$A/build"
-cp -a "$REPO/fingerprint" "$REPO/gnss" "$A/build/"
+cp -a "$REPO/fingerprint" "$REPO/gnss" "$REPO/display" "$A/build/"
 rm -rf "$A/build/fingerprint/out"
 
 cat > "$A/tmp/build-fp.sh" <<'IN'
@@ -37,12 +37,13 @@ pacman -Syu --noconfirm --needed base-devel git meson glib2-devel gobject-intros
 	python clang lld wayland wayland-protocols util-linux kmod
 useradd -m builder 2>/dev/null || true
 chown -R builder: /build
-mk() { su builder -c "cd /build/fingerprint/pkg/$1 && PKGEXT=.pkg.tar.gz GTS7XL_BUILD=${GTS7XL_BUILD:-0} makepkg --nocheck --noconfirm -f"; }
+mk() { su builder -c "cd /build/${2:-fingerprint}/pkg/$1 && PKGEXT=.pkg.tar.gz GTS7XL_BUILD=${GTS7XL_BUILD:-0} makepkg --nocheck --noconfirm -f"; }
 mk libfprint-gts7xl
 pacman -U --noconfirm /build/fingerprint/pkg/libfprint-gts7xl/libfprint-gts7xl-*.pkg.tar.gz
 mk fprintd-gts7xl
 pacman -U --noconfirm /build/fingerprint/pkg/fprintd-gts7xl/fprintd-gts7xl-*.pkg.tar.gz
 mk gts7xl-fingerprint
+mk gts7xl-display display
 IN
 GTS7XL_BUILD=${GTS7XL_BUILD:-0} chroot "$A" /usr/bin/env GTS7XL_BUILD="${GTS7XL_BUILD:-0}" /bin/bash /tmp/build-fp.sh
 if [ -n "${PKG_CACHE:-}" ]; then
@@ -51,6 +52,6 @@ if [ -n "${PKG_CACHE:-}" ]; then
 fi
 chroot "$A" /usr/bin/gpgconf --homedir /etc/pacman.d/gnupg --kill all 2>/dev/null || true
 mkdir -p "$OUT"
-cp "$A"/build/fingerprint/pkg/*/*.pkg.tar.gz "$OUT/"
+cp "$A"/build/fingerprint/pkg/*/*.pkg.tar.gz "$A"/build/display/pkg/*/*.pkg.tar.gz "$OUT/"
 rm -f "$OUT"/*-debug-*.pkg.tar.gz
 ls -l "$OUT"

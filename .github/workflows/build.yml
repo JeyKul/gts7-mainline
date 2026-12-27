@@ -138,7 +138,7 @@ jobs:
           done
           ls module-repo/galaxy-companion-*.pkg.tar.gz
           # The fingerprint packages (workflow "Build fingerprint packages") stay in the database too
-          gh release download modules -p 'libfprint-gts7xl-*' -p 'fprintd-gts7xl-*' -p 'gts7xl-fingerprint-*' \
+          gh release download modules -p 'libfprint-gts7xl-*' -p 'fprintd-gts7xl-*' -p 'gts7xl-fingerprint-*' -p 'gts7xl-display-*' \
             -D module-repo || echo "no fingerprint packages in the modules release yet"
           # linux-gts7xl: the remaining modules plus this boot image; then the repo database
           # gts7xl-device: the meta package the installer installs, so pacman -Syu keeps every

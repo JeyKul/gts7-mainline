@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=OLED pixel shift
+Comment=Rests the OLED panel's pixels in turn against burn-in
+Exec=/usr/bin/gts7xl-pixelshift-wl
+NoDisplay=true
+X-KDE-autostart-phase=1
+# KWin grants the restricted lock-screen overlay protocol to this executable
+X-KDE-Wayland-Interfaces=kde_lockscreen_overlay_v1

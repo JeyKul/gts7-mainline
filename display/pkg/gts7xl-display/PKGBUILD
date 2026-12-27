@@ -1,0 +1,27 @@
+# Galaxy Tab S7+ OLED care: gts7xl-pixelshift-wl, a click-through overlay that
+# rests the panel's pixels in turn (off by default; Galaxy Companion > Other >
+# Display, or /etc/gts7xl/pixelshift.conf).
+# Built by .github/workflows/fingerprint.yml in an Arch Linux ARM chroot.
+pkgname=gts7xl-display
+pkgver=1.0.${GTS7XL_BUILD:-0}
+pkgrel=1
+pkgdesc="Galaxy Tab S7+ OLED care: pixel shift overlay"
+url="https://github.com/JeyKul/gts7xl-mainline"
+arch=(aarch64)
+license=(MIT)
+depends=(wayland)
+makedepends=(gcc make wayland-protocols)
+backup=(etc/gts7xl/pixelshift.conf)
+
+build() {
+  rm -rf "$srcdir/display"; mkdir -p "$srcdir/display"
+  # Not pkg/ itself: srcdir lives in there
+  tar -C "$startdir/../.." --exclude=pkg -cf - . | tar -C "$srcdir/display" -xf -
+  make -C "$srcdir/display" clean all CC=gcc
+}
+
+package() {
+  make -C "$srcdir/display" install DESTDIR="$pkgdir"
+  # KWin grants the lock-screen overlay protocol through the application's .desktop
+  install -Dm644 "$srcdir/display/gts7xl-pixelshift.desktop" "$pkgdir/usr/share/applications/gts7xl-pixelshift.desktop"
+}
