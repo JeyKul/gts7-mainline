@@ -66,6 +66,10 @@ is busy, Wi-Fi wakes for messages, music keeps playing with the screen off.
 - [ ] Cover sleep inverted (2026-12-27, user): flipping the keyboard cover over does not sleep, opening it sends the tablet to sleep. Not the overnight drain test per the user. Check the pogo hall values / SW_LID / tablet-mode switch path (0061-0063, gts7xl-cover-touch, logind lid handling) and the sensors (sensord: accel, hinge/lid angle, tablet mode) again
 - [ ] Idea for later: evaluate a postmarketOS port (mobile-first userspace, much of our systemd glue exists there)
 
+### Cover / sleep options (user 2026-12-27)
+- [ ] Galaxy Companion: sleep options page: lock screen on sleep (on by default; off makes the cover suspend ~2.5 s faster), Wi-Fi in sleep (off / stay connected), maybe cover close = sleep or screen off only
+- [ ] Tablet mode only from pogo (keyboard attached/detached), no lid-angle sensor; plus a manual tablet-mode toggle in the system tray (Status and Notifications), e.g. a Plasma quick toggle that sets KWin's touch mode
+
 ### OLED care (user ideas 2026-12-27)
 - [ ] Burn-in protection: move static UI (Plasma panel, clock, tray) by a few pixels every few minutes; KWin effect or script, also for GNOME (Shell extension)
 - [ ] Battery with the screen on: panel ACL (stock acl_on_tx_cmds / acl_off) = Samsung's automatic current limiting, a panel-side power save for bright content; expose it in the panel driver and Galaxy Companion
