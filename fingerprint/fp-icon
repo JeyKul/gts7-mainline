@@ -1,0 +1,89 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+"""Render the fingerprint icon the sensor overlay (gts7xl-fpspot-wl) draws over the sensor.
+
+Samsung's own icon (ic_fingerprint_dark_theme.json, a Lottie file gts7xl-fp-extract took
+from the stock firmware) when QtLottie is there, else the icon theme's fingerprint.
+Output: /var/lib/gts7xl-fp-ui/sensor.argb: "W H\\n" then W*H premultiplied ARGB32, little endian.
+"""
+import os, sys
+os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
+os.environ.setdefault('QT_QUICK_BACKEND', 'software')
+from PySide6.QtCore import QTimer, QUrl, Qt
+from PySide6.QtGui import QGuiApplication, QImage, QPainter, QIcon
+from PySide6.QtQuick import QQuickView
+
+UI = '/var/lib/gts7xl-fp-ui'
+SIZE = int(sys.argv[1]) if len(sys.argv) > 1 else 256
+OUT = UI + '/sensor.argb'
+
+QML = '''
+import QtQuick
+import Qt.labs.lottieqt
+Rectangle {
+    width: %d; height: %d; color: "transparent"
+    LottieAnimation {
+        id: a; anchors.fill: parent; source: "%s"; autoPlay: false; loops: 1
+        quality: LottieAnimation.HighQuality
+        onStatusChanged: if (status === LottieAnimation.Ready) gotoAndStop(endFrame)
+    }
+}
+'''
+
+
+def save(img):
+    img = img.convertToFormat(QImage.Format_ARGB32_Premultiplied)
+    tmp = OUT + '.new'
+    with open(tmp, 'wb') as f:
+        f.write(b'%d %d\n' % (img.width(), img.height()))
+        f.write(bytes(img.constBits())[:img.width() * img.height() * 4])
+    os.chmod(tmp, 0o644)
+    os.replace(tmp, OUT)
+    print('sensor icon: %dx%d in %s' % (img.width(), img.height(), OUT))
+
+
+def theme_icon():
+    for name in ('fingerprint-symbolic', 'fingerprint', 'auth-fingerprint-symbolic'):
+        icon = QIcon.fromTheme(name)
+        if not icon.isNull():
+            img = QImage(SIZE, SIZE, QImage.Format_ARGB32_Premultiplied)
+            img.fill(Qt.transparent)
+            p = QPainter(img)
+            icon.paint(p, 0, 0, SIZE, SIZE)
+            # Symbolic icons are dark: make them white for the dark backdrop
+            p.setCompositionMode(QPainter.CompositionMode_SourceIn)
+            p.fillRect(img.rect(), Qt.white)
+            p.end()
+            return img
+    return None
+
+
+app = QGuiApplication(sys.argv[:1])
+lottie = UI + '/ic_fingerprint_dark_theme.json'
+if os.path.isfile(lottie):
+    view = QQuickView()
+    view.setColor(Qt.transparent)
+    qml = UI + '/.icon.qml'
+    with open(qml, 'w') as f:
+        f.write(QML % (SIZE, SIZE, QUrl.fromLocalFile(lottie).toString()))
+    view.setSource(QUrl.fromLocalFile(qml))
+    os.unlink(qml)
+    if view.status() == QQuickView.Ready:
+        view.resize(SIZE, SIZE)
+        view.show()
+
+        def grab():
+            img = view.grabWindow()
+            if not img.isNull() and any(img.pixelColor(x, y).alpha() for x in range(0, SIZE, 8) for y in range(0, SIZE, 8)):
+                save(img)
+                app.exit(0)
+            else:
+                app.exit(2)
+        QTimer.singleShot(800, grab)
+        if app.exec() == 0:
+            sys.exit(0)
+img = theme_icon()
+if img is None:
+    print('sensor icon: none available')
+    sys.exit(78)
+save(img)

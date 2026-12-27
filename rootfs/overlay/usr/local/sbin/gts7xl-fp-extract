@@ -344,6 +344,9 @@ def main():
                 anim = animations(system) if a.root == ROOT else 0
         if anim:
             print('enroll animations: %d in %s' % (anim, ANIM))
+            # Samsung's icon, rendered once for the sensor overlay (optional: needs PySide6)
+            if os.path.isfile(OURS + '/fp-icon') and os.geteuid() == 0:
+                subprocess.run([OURS + '/fp-icon'], timeout=60, check=False)
     except Exception as e:
         shutil.rmtree(tmp, ignore_errors=True)
         print('FAILED: %s' % e)

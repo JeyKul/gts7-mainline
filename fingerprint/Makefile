@@ -54,6 +54,7 @@ install: $(O)/libQSEEComAPI.so $(O)/fp-hal $(O)/libgts7xlprop.so $(O)/fplegacy f
 	install -Dm644 $(O)/libgts7xlprop.so $(L)/libgts7xlprop.so
 	install -Dm755 $(O)/fplegacy $(L)/fplegacy
 	install -Dm755 fp-setup $(L)/fp-setup
+	install -Dm755 fp-icon $(L)/fp-icon
 	install -Dm755 gts7xl-fpbridge $(L)/gts7xl-fpbridge
 	install -Dm644 systemd/gts7xl-fplegacy.service $(DESTDIR)/usr/lib/systemd/system/gts7xl-fplegacy.service
 	install -Dm644 systemd/gts7xl-fpbridge.service $(DESTDIR)/usr/lib/systemd/system/gts7xl-fpbridge.service

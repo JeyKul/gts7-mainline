@@ -13,6 +13,8 @@ url="https://github.com/JeyKul/gts7xl-mainline"
 arch=(aarch64)
 license=(MIT)
 depends=(python wayland fprintd-gts7xl libfprint-gts7xl util-linux kmod)
+optdepends=("pyside6: draw Samsung's fingerprint icon over the sensor (fp-icon)"
+            "qt6-lottie: Samsung's icon and enrollment animations")
 makedepends=(clang lld make gcc wayland-protocols)
 install=gts7xl-fingerprint.install
 

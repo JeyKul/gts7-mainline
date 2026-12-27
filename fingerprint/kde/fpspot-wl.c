@@ -38,6 +38,8 @@
 
 #define EVENTS "/run/gts7xl-fp/events.sock"
 #define BL "/sys/class/backlight/ae94000.dsi.0/"
+/* Samsung's fingerprint icon, rendered by fp-icon from the stock firmware */
+#define ICON "/var/lib/gts7xl-fp-ui/sensor.argb"
 /* Panel in its native orientation: 2800x1752, sensor 13.3 mm from the
  * charging-port edge, vertically centred, 9.1 mm across */
 #define PANEL_W 2800.0
@@ -119,6 +121,55 @@ static void place(void)
 	sd = SENSOR_D * k;
 }
 
+static uint32_t *icon;
+static int icon_w, icon_h;
+
+static void load_icon(void)
+{
+	FILE *f = fopen(ICON, "rb");
+	int w, h;
+
+	free(icon);
+	icon = NULL;
+	if (!f)
+		return;
+	if (fscanf(f, "%d %d", &w, &h) == 2 && fgetc(f) == '\n' && w > 0 && h > 0 && w <= 2048 && h <= 2048) {
+		icon = malloc((size_t)w * h * 4);
+		if (icon && fread(icon, 4, (size_t)w * h, f) == (size_t)w * h) {
+			icon_w = w;
+			icon_h = h;
+		} else {
+			free(icon);
+			icon = NULL;
+		}
+	}
+	fclose(f);
+}
+
+/* Bilinear sample of the premultiplied icon at (u, v) in [0, 1) */
+static uint32_t icon_at(double u, double v)
+{
+	double x = u * icon_w - 0.5, y = v * icon_h - 0.5;
+	int x0 = (int)floor(x), y0 = (int)floor(y);
+	double fx = x - x0, fy = y - y0;
+	uint32_t out = 0;
+
+	for (int c = 0; c < 32; c += 8) {
+		double acc = 0;
+
+		for (int j = 0; j < 2; j++)
+			for (int i = 0; i < 2; i++) {
+				int xi = x0 + i, yj = y0 + j;
+				double wgt = (i ? fx : 1 - fx) * (j ? fy : 1 - fy);
+
+				if (xi >= 0 && yj >= 0 && xi < icon_w && yj < icon_h)
+					acc += wgt * ((icon[yj * icon_w + xi] >> c) & 0xff);
+			}
+		out |= (uint32_t)lround(acc) << c;
+	}
+	return out;
+}
+
 static int read_int(const char *path)
 {
 	FILE *f = fopen(path, "r");
@@ -191,27 +242,38 @@ static struct wl_buffer *render(int is_lit, int level)
 				if (hypot(x + 0.5 - sx, dy) <= r)
 					row[x] = 0xffffffff;
 		}
-	} else {
-		/* A fingerprint over the sensor: arcs around a common centre, open at the
-		 * bottom, with a soft dark disc behind so it reads on any wallpaper */
-		double R = sd * 0.75, lw = sd * 0.055 > 1.5 ? sd * 0.055 : 1.5;
-		int x0 = (int)(sx - R) - 2, x1 = (int)(sx + R) + 3, y0 = (int)(sy - R) - 2, y1 = (int)(sy + R) + 3;
+	} else if (icon) {
+		/* Samsung's fingerprint icon over the sensor, on a soft dark disc */
+		double R = sd * 0.8, side = sd * 1.15;
+		int x0 = (int)(sx - R) - 1, x1 = (int)(sx + R) + 2, y0 = (int)(sy - R) - 1, y1 = (int)(sy + R) + 2;
 
 		memset(px, 0, size);
 		for (int y = y0 < 0 ? 0 : y0; y < y1 && y < height; y++)
 			for (int x = x0 < 0 ? 0 : x0; x < x1 && x < width; x++) {
-				double dx = x + 0.5 - sx, dy = y + 0.5 - sy - sd * 0.06;
-				double d = hypot(dx, dy * 0.85), ang = atan2(dy, dx);	/* 0 right, pi/2 down */
-				uint32_t a = d <= R ? 0x59 : 0;			/* backdrop */
+				double dx = x + 0.5 - sx, dy = y + 0.5 - sy, d = hypot(dx, dy);
+				uint32_t back = d <= R ? 0x59u << 24 : 0, fg = 0;
+				double u = dx / side + 0.5, v = dy / side + 0.5;
 
-				for (int k = 1; k <= 5; k++) {
-					double rr = R * 0.17 * k, gap = 0.55 - 0.06 * k;	/* bigger rings: smaller gap */
+				if (u >= 0 && v >= 0 && u < 1 && v < 1)
+					fg = icon_at(u, v);
+				if (fg || back) {
+					/* fg over back, premultiplied */
+					uint32_t fa = fg >> 24, ba = back >> 24;
+					uint32_t a = fa + ba * (255 - fa) / 255;
 
-					if (fabs(d - rr) < lw / 2 && fabs(ang - M_PI / 2) > gap)
-						a = 0xe6;
+					px[y * width + x] = (a << 24) | (fg & 0xffffff);
 				}
-				if (a)
-					px[y * width + x] = a == 0xe6 ? 0xe6e6e6e6 : (a << 24);
+			}
+	} else {
+		int h = (int)(sd / 2), x0 = (int)sx - h, y0 = (int)sy - h, bw = 2;
+
+		memset(px, 0, size);
+		for (int y = y0; y < y0 + 2 * h; y++)
+			for (int x = x0; x < x0 + 2 * h; x++) {
+				int edge = x < x0 + bw || x >= x0 + 2 * h - bw || y < y0 + bw || y >= y0 + 2 * h - bw;
+
+				if (x >= 0 && y >= 0 && x < width && y < height)
+					px[y * width + x] = edge ? 0xd9d9d9d9 : 0x1a1a1a1a;
 			}
 	}
 	munmap(px, size);
@@ -351,6 +413,7 @@ static void event(const char *l)
 {
 	if (!strcmp(l, "ACTIVE 1")) {
 		active = 1;
+		load_icon();
 		lit = 0;
 		map();
 		if (width) {
