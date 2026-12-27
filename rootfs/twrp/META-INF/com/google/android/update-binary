@@ -11,9 +11,13 @@ case "$D" in gts7xlwifi) ;; *) die "this is only for the Tab S7+ Wi-Fi (SM-T970)
 BOOT=/dev/block/by-name/boot; DTBO=/dev/block/by-name/dtbo; PARAM=/dev/block/by-name/param
 for p in "$BOOT" "$DTBO" "$PARAM"; do [ -e "$p" ] || die "missing $p"; done
 
+# Any filesystem TWRP formats (ext4 or f2fs) works; the boot image mounts both
 mount /data 2>/dev/null
-grep -q ' /data ' /proc/mounts || die "/data is not mounted. Format data first"
-[ -e /data/media/0 ] && die "/data still holds Android data. Use Wipe, Format Data, then reboot to recovery"
+grep -q ' /data ' /proc/mounts || die "Data can't be mounted (encrypted). Back up your files, then Wipe > Format Data (type yes), reboot to recovery and flash this zip again"
+# (not /data/media: TWRP makes that itself after a format)
+for a in /data/system /data/app /data/data; do
+	[ -e "$a" ] && die "Android is still on data. Back up your files, then Wipe > Format Data (type yes), reboot to recovery and flash this zip again"
+done
 FREE=$(df -k /data | awk 'NR==2 {print $4}')
 [ "$FREE" -gt 12000000 ] || die "need 12 GB free on /data"
 
