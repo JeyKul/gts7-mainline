@@ -67,7 +67,7 @@ is busy, Wi-Fi wakes for messages, music keeps playing with the screen off.
 - [ ] Idea for later: evaluate a postmarketOS port (mobile-first userspace, much of our systemd glue exists there)
 
 ### Cover / sleep options (user 2026-12-27)
-- [ ] Galaxy Companion: sleep options page: lock screen on sleep (on by default; off makes the cover suspend ~2.5 s faster), Wi-Fi in sleep (off / stay connected), maybe cover close = sleep or screen off only
+- [x] Galaxy Companion: sleep options (lock screen on sleep, Wi-Fi in sleep) on the Other page (Companion 1.1.0, 2026-12-27)
 - [ ] Tablet mode only from pogo (keyboard attached/detached), no lid-angle sensor; plus a manual tablet-mode toggle in the system tray (Status and Notifications), e.g. a Plasma quick toggle that sets KWin's touch mode
 
 ### OLED care (user ideas 2026-12-27)
@@ -77,11 +77,12 @@ is busy, Wi-Fi wakes for messages, music keeps playing with the screen off.
 
 ### Fingerprint UX
 - [ ] gts7xl-fp-extract, gts7xl-firstboot (with attach()) and fp-icon into the gts7xl-fingerprint package (now installer overlay only; this tablet got them by hand)
-- [ ] Overlay broken since rendering at output pixels (wp_viewporter/fractional scale): find out what the user sees, fix or revert
-- [ ] HBM during capture like stock (gamma_mode2_hbm: 53 E0 + 51 07FF): capture is picky about finger pressure at normal max brightness
+- [x] Overlay at output pixels, dim ratio measured with a camera, no flash (2026-12-27)
+- [x] HBM during capture like stock (0122): unlock a lot faster (2026-12-27)
 - [ ] Touch IC finger-on-display (stm,support_fod) instead of the raw-coordinate box
 - [ ] Try the panel's fp_green_circle (7A 21) self-display circle
-- [ ] Galaxy Companion: push the stock-firmware branch (full-screen enroll, USB Gadgets, System updates, Stock firmware pages), then the merge/PR
+- [x] Galaxy Companion 1.1.0: stock-firmware merged into gts7xl, release arch-1.1.0-1 (2026-12-27)
+- [ ] Galaxy Companion: PR of the port-independent parts to agcarbajo/galaxy-companion (ask the user first)
 
 ## Open bugs
 
