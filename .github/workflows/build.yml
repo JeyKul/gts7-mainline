@@ -178,7 +178,8 @@ jobs:
 
   image:
     needs: build
-    # arm64 chroot through the host's qemu-user-static binfmt (F flag)
+    # The flash files: the TWRP zip and the Odin tar, both just the boot image
+    # with the installer
     runs-on: [self-hosted, gts7xl]
     container:
       image: ubuntu:24.04
@@ -200,25 +201,10 @@ jobs:
           mkdir -p /cache/apt/partial
           echo 'Dir::Cache::archives "/cache/apt";' > /etc/apt/apt.conf.d/90cache
           apt-get update
-          DEBIAN_FRONTEND=noninteractive apt-get install -y libarchive-tools lz4 zip curl gh \
-            python3 ca-certificates xz-utils make clang lld
-
-      - name: Build the GNSS helpers
-        run: make -C gnss install DESTDIR="$PWD/rootfs/overlay"
-
-      - name: Build the root filesystem
-        run: |
-          # Downloaded again only when the server's copy is newer
-          T=/cache/alarm/ArchLinuxARM-aarch64-latest.tar.gz
-          mkdir -p /cache/alarm
-          if [ -f "$T" ]; then curl -fsSL -z "$T" -o "$T.new" http://os.archlinuxarm.org/os/ArchLinuxARM-aarch64-latest.tar.gz
-          else curl -fsSL -o "$T.new" http://os.archlinuxarm.org/os/ArchLinuxARM-aarch64-latest.tar.gz; fi
-          [ -s "$T.new" ] && mv "$T.new" "$T"; rm -f "$T.new"
-          PKG_CACHE=/cache/pacman rootfs/arch-install.sh "$T" \
-            "$(ls artifact/linux-gts7xl-*.pkg.tar.gz)" "$PWD/rootfs.tar.gz"
+          DEBIAN_FRONTEND=noninteractive apt-get install -y lz4 zip gh ca-certificates
 
       - name: Package for TWRP and Odin
-        run: rootfs/package.sh artifact/boot.img rootfs.tar.gz out
+        run: rootfs/package.sh artifact/boot.img out
 
       - name: Add the flash files to the release
         env:

@@ -1,17 +1,18 @@
 #!/bin/bash
-# Package the build for flashing. Usage: package.sh <boot.img> <rootfs.tar.gz> <output dir>
+# Package the build for flashing. Usage: package.sh <boot.img> <output dir>
 set -euo pipefail
-BOOT=$(realpath "$1"); ROOTFS=$(realpath "$2"); OUT=$(realpath -m "$3")
+BOOT=$(realpath "$1"); OUT=$(realpath -m "$2")
 HERE=$(dirname "$(realpath "$0")")
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 mkdir -p "$OUT"
 
-# TWRP: the full install
+# TWRP: the boot image with the installer, which installs the system itself
+# (encrypted, btrfs), so every install is the same
 cp -r "$HERE/twrp/." "$T/"
-ln -s "$BOOT" "$T/boot.img"; ln -s "$ROOTFS" "$T/rootfs.tar.gz"
-(cd "$T" && zip -0 -q -r "$OUT/gts7xlwifi-arch-twrp.zip" META-INF boot.img rootfs.tar.gz)
+ln -s "$BOOT" "$T/boot.img"
+(cd "$T" && zip -0 -q -r "$OUT/gts7xlwifi-arch-twrp.zip" META-INF boot.img)
 
-# Odin: boot and dtbo only. The system itself is installed from TWRP
+# Odin: boot and dtbo only, like the zip
 O=$(mktemp -d); trap 'rm -rf "$T" "$O"' EXIT
 lz4 -q -B6 --content-size "$BOOT" "$O/boot.img.lz4"
 head -c 10485760 /dev/zero > "$O/dtbo.img"

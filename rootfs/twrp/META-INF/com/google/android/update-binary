@@ -1,5 +1,7 @@
 #!/sbin/sh
-# TWRP installer. Formats nothing: format data in TWRP first.
+# TWRP: writes the boot image with the installer. On the next boot the installer
+# joins Wi-Fi and installs Arch: encrypted (LUKS2), on btrfs with snapshots, with
+# your user name and the desktop you pick. It formats data itself.
 OUTFD=/proc/self/fd/$2
 ZIP=$3
 say() { echo "ui_print $1" > "$OUTFD"; echo "ui_print" > "$OUTFD"; }
@@ -11,26 +13,23 @@ case "$D" in gts7xlwifi) ;; *) die "this is only for the Tab S7+ Wi-Fi (SM-T970)
 BOOT=/dev/block/by-name/boot; DTBO=/dev/block/by-name/dtbo; PARAM=/dev/block/by-name/param
 for p in "$BOOT" "$DTBO" "$PARAM"; do [ -e "$p" ] || die "missing $p"; done
 
-# Any filesystem TWRP formats (ext4 or f2fs) works; the boot image mounts both
-mount /data 2>/dev/null
-grep -q ' /data ' /proc/mounts || die "Data can't be mounted (encrypted). Back up your files, then Wipe > Format Data (type yes), reboot to recovery and flash this zip again"
+# The installer erases data. Android still there means nobody backed it up yet
 # (not /data/media: TWRP makes that itself after a format)
-for a in /data/system /data/app /data/data; do
-	[ -e "$a" ] && die "Android is still on data. Back up your files, then Wipe > Format Data (type yes), reboot to recovery and flash this zip again"
-done
-FREE=$(df -k /data | awk 'NR==2 {print $4}')
-[ "$FREE" -gt 12000000 ] || die "need 12 GB free on /data"
+mount /data 2>/dev/null
+if grep -q ' /data ' /proc/mounts; then
+	for a in /data/system /data/app /data/data; do
+		[ -e "$a" ] && die "Android is still on data, and installing erases it. Back up your files, then Wipe > Format Data (type yes), reboot to recovery and flash this zip again"
+	done
+else
+	die "Data can't be mounted (encrypted), and installing erases it. Back up your files, then Wipe > Format Data (type yes), reboot to recovery and flash this zip again"
+fi
 
-say "Installing Arch Linux, this takes a few minutes"
-unzip -p "$ZIP" rootfs.tar.gz | tar -xzf - -C /data || die "could not unpack the system"
-sync
-
-say "Writing boot image"
+say "Writing the boot image"
 unzip -p "$ZIP" boot.img > /tmp/boot.img || die "could not unpack boot.img"
 dd if=/dev/zero of="$BOOT" bs=1048576 2>/dev/null
 dd if=/tmp/boot.img of="$BOOT" bs=4096 2>/dev/null || die "could not write boot"
 dd if=/dev/zero of="$DTBO" bs=4096 count=1 conv=notrunc 2>/dev/null || die "could not blank dtbo"
 printf '\0' | dd of="$PARAM" bs=1 count=1 conv=notrunc 2>/dev/null
 sync
-say "Done. Reboot to system. First boot copies firmware from your tablet"
+say "Done. Reboot to system: the installer starts and needs Wi-Fi"
 exit 0

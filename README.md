@@ -117,13 +117,13 @@ The Android port also writes super.
 
 Download the newest release (not a prerelease) from [Releases](https://github.com/JeyKul/gts7xl-mainline/releases). Every CI build is also published as a prerelease named `installer-<run>`, for testing. Requires an unlocked bootloader and TWRP. This erases all data on the tablet. The 1.0 installer was tested end to end on an SM-T970 (2026-12-27).
 
-1. In TWRP: Wipe, Format Data, then reboot to recovery. `ext4` is the tested filesystem.
-2. Flash `gts7xlwifi-arch-twrp.zip` for the complete system, or write `gts7xlwifi-boot.img` to `boot` to get only the installer. With the image alone, zero `boot` first, blank the first 4KB of `dtbo` and clear byte 0 of `param`; the zip does this for you.
+1. Back up your files, then in TWRP: Wipe, Format Data (type `yes`), then reboot to recovery.
+2. Flash `gts7xlwifi-arch-twrp.zip`, or write `gts7xlwifi-boot.img` to `boot`. With the image alone, zero `boot` first, blank the first 4KB of `dtbo` and clear byte 0 of `param`; the zip does this for you. The zip stops if Android is still on data, so nothing is lost by accident.
 3. Reboot to system.
 
-The boot image contains a small installer, which needs Wi-Fi. It starts when no system is found, and when volume up is held at power on. It joins Wi-Fi, downloads the rest into RAM, and installs Arch with the desktop you choose: GNOME, KDE or KDE Mobile. KDE Mobile runs but is laggy. A `Reinstall` app on the desktop returns to it.
+The boot image contains a small installer, which needs Wi-Fi. It starts when no system is found, and when volume up is held at power on. It joins Wi-Fi, downloads the rest into RAM, and installs Arch with the desktop you choose: GNOME, KDE or KDE Mobile. KDE Mobile runs but is laggy. It asks whether to encrypt the data (optional; LUKS2, your password at every start), and puts the system on btrfs with snapshots, which Rescue (volume up at power on) can roll back. A `Reinstall` app on the desktop returns to the installer.
 
-The zip contains GNOME. Log in as `user`, password `user`, and change the password. The first boot copies firmware and calibration from this tablet's own partitions. Log: `/var/log/gts7xl-firstboot.log`.
+The first boot copies firmware and calibration from this tablet's own partitions. Log: `/var/log/gts7xl-firstboot.log`.
 
 `gts7xlwifi-boot-odin.tar.md5` holds only `boot` and a blank `dtbo`, for going back to the kernel from download mode without reinstalling. Not tested yet.
 
