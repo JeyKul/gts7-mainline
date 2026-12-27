@@ -1,12 +1,13 @@
 # AOSP 17 on the Galaxy Tab S7+ Wi-Fi (mainline kernel)
 
-Plain AOSP 17 (`android-17.0.0_r1`) for the **Galaxy Tab S7+ Wi-Fi, SM-T970 (gts7xlwifi)**,
-on this project's mainline Linux 7.3 kernel instead of Samsung's 4.19. It uses no Samsung
+Plain AOSP 17 (`android-17.0.0_r2`) for the **Galaxy Tab S7+ Wi-Fi, SM-T970 (gts7xlwifi)**,
+on this project's mainline Linux 7.4 kernel instead of Samsung's 4.19. It uses no Samsung
 or Qualcomm userspace: Mesa freedreno for the GPU, drm_hwcomposer for the display, and
 small HALs of our own for power, sensors and vibration. Firmware is read from the tablet's
 own partitions at runtime. LineageOS 24.0 is the next step.
 
-**Experimental: this is a bring-up build, not a daily driver.** Only the SM-T970 is
+**Experimental: this is a bring-up build, not a daily driver.** Since 2026-12-27 it runs
+AOSP 17 r2 on kernel 7.4; the table below is from the r1/7.3 build and is being re-checked. Only the SM-T970 is
 supported. The LTE models (SM-T975/T976, gts7xl) are not, and the zip refuses to install
 on them.
 
@@ -75,14 +76,17 @@ build dependencies, `aarch64-linux-gnu-gcc`, `meson`, `ninja`, `python3-pip` and
 ### 1. Kernel
 
 ```
-git clone https://github.com/torvalds/linux && cd linux
-git checkout v7.3 && git checkout -b gts7xl
-git am <this repo>/linux-patches/0*.patch            # 0001..0093, in order
-mkdir -p build-android && cp <this repo>/android/kernel/gts7xl-android_defconfig build-android/.config
-ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- make O=build-android olddefconfig
-ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- make O=build-android -j$(nproc) Image modules qcom/sm8250-samsung-gts7xlwifi.dtb
+git clone https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git && cd linux
+git checkout v7.4-rc5 && git checkout -b gts7xl
+git am <this repo>/linux-patches/0*.patch <this repo>/linux-patches/android/0*.patch
+<this repo>/android/kernel/make-config.sh . build-android <aosp>/kernel/configs
+ARCH=arm64 LLVM=1 make O=build-android -j$(nproc) Image modules qcom/sm8250-samsung-gts7xlwifi.dtb
 <this repo>/android/device/samsung/gts7xlwifi/prepare-kernel.sh . build-android
 ```
+
+The Android kernel builds with LLVM (clang, lld); it carries the C Binder driver
+(linux-patches/android, reverted from upstream's 7.4 removal) like Google's
+android-mainline.
 
 `prepare-kernel.sh` fills `device/samsung/gts7xlwifi/prebuilt/`: the kernel with its DTB
 appended, the modules, and the redistributable linux-firmware files (downloaded).
@@ -93,7 +97,7 @@ AOSP's and LineageOS's Android fragments, plus `kernel/gts7xl-android.config`.
 
 ```
 mkdir aosp17 && cd aosp17
-repo init -u https://android.googlesource.com/platform/manifest -b android-17.0.0_r1 --partial-clone
+repo init -u https://android.googlesource.com/platform/manifest -b android-17.0.0_r2 --partial-clone
 mkdir -p .repo/local_manifests && cp <this repo>/android/manifest/gts7xl.xml .repo/local_manifests/
 repo sync -c -j8
 pip install --target prebuilts/mesa-build-dep/pydeps mako pyyaml packaging

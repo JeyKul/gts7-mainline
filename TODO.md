@@ -73,7 +73,7 @@ is busy, Wi-Fi wakes for messages, music keeps playing with the screen off.
 ### OLED care (user ideas 2026-12-27)
 - [ ] Burn-in protection: move static UI (Plasma panel, clock, tray) by a few pixels every few minutes; KWin effect or script, also for GNOME (Shell extension)
 - [ ] Battery with the screen on: panel ACL (stock acl_on_tx_cmds / acl_off) = Samsung's automatic current limiting, a panel-side power save for bright content; expose it in the panel driver and Galaxy Companion
-- [x] Pixel shift overlay like crDroid's (2026-12-27: `display/`, package gts7xl-display, Companion > Other > Display; light 1/4 or medium 1/2 off, moves every 30 s/1 min/5 min, out of the way while the fingerprint is lit; still to check: over the lock screen, fingerprint unlock with it on, current drawn): a full-screen overlay that switches off a share of the pixels in a pattern and shuffles which ones every few seconds/minutes, so no pixel stays lit all the time (less burn-in) and fewer pixels draw current (battery with the screen on). wlr-layer-shell overlay like fpspot-wl, or a KWin effect (shader, no extra copy); strength selectable in Galaxy Companion
+- [x] Pixel shift overlay like crDroid's (2026-12-27: `display/`, package gts7xl-display, Companion > Other > Display; light 1/4 or medium 1/2 off, moves every 30 s/1 min/5 min, out of the way while the fingerprint is lit, checked by the user incl. fingerprint unlock and after unlock (remap crash fixed); open: current drawn): a full-screen overlay that switches off a share of the pixels in a pattern and shuffles which ones every few seconds/minutes, so no pixel stays lit all the time (less burn-in) and fewer pixels draw current (battery with the screen on). wlr-layer-shell overlay like fpspot-wl, or a KWin effect (shader, no extra copy); strength selectable in Galaxy Companion
 
 ### Fingerprint UX
 - [ ] gts7xl-fp-extract, gts7xl-firstboot (with attach()) and fp-icon into the gts7xl-fingerprint package (now installer overlay only; this tablet got them by hand)
@@ -82,7 +82,8 @@ is busy, Wi-Fi wakes for messages, music keeps playing with the screen off.
 - [ ] Touch IC finger-on-display (stm,support_fod) instead of the raw-coordinate box
 - [ ] Try the panel's fp_green_circle (7A 21) self-display circle
 - [x] Galaxy Companion 1.1.0: stock-firmware merged into gts7xl, release arch-1.1.0-1 (2026-12-27)
-- [ ] Galaxy Companion: PR of the port-independent parts to agcarbajo/galaxy-companion (ask the user first)
+- [x] Galaxy Companion: PR #5 of the port-independent parts to agcarbajo/galaxy-companion (2026-12-27; pixel shift, sdcard, fingerprint.needs and the S Pen sleep fix came after it: add to the PR or a second one)
+- [x] Fingerprint out of the box: gts7xl-fp-extract.service builds the HAL root at first boot from super; Companion's Fingerprint page points to Stock firmware when super has no Samsung vendor (fingerprint.needs); gts7xl-stock-blobs also redoes sensors (2026-12-27)
 
 ## Open bugs
 
@@ -177,10 +178,31 @@ Decision: Linux or Android, not both. An installer in the boot image starts when
 
 ## Release
 
-- [ ] Run the full GitHub build
-- [ ] Test the TWRP zip end to end on a wiped tablet
+- [x] Run the full GitHub build
+- [x] v1.0.0 published 2026-12-27 (installer-52151280319 build, tested end to end with a clean install; README disclaimer + screenshot; XDA post draft in ~/XDA-post.txt)
+- [x] TWRP zip is installer-only now (34 MB: boot + dtbo header + param byte; refuses Android on data, encrypted data and the LTE model), tested on the tablet incl. the Android-data refusal
 - [ ] Test the Odin package
 - [ ] Test a LineageOS `vendor`
+- [ ] Next release: the zip/firstboot/udev fixes after 1.0 (Wi-Fi MAC on first boot, microSD removable, LTE refusal)
+
+## Storage (2026-12-27)
+
+- [x] exFAT, NTFS3, XFS, F2FS, ISO 9660/UDF, HFS+, FAT, FUSE, overlayfs built in, NLS_UTF8; tools in gts7xl-device
+- [x] Android partitions hidden from file managers (udev UDISKS_IGNORE on the UFS); microSD counts as removable
+- [x] Companion: mount the memory card at login (Other > Storage); Plasma's own file dialog (QApplication) shows the card
+- [ ] Overlay files (rootfs/overlay) only reach new installs: ship them in a package so updates bring them too
+
+## Android 17 on 7.4 (2026-12-27, boots)
+
+- [x] AOSP 17 r2 boots on the mainline 7.4 kernel, SystemUI stable (details in NOTES.md and android/COMPLIANCE.md)
+- [ ] Check again on 7.4: Wi-Fi, Bluetooth, audio routes, sensors, charging, sleep, 120 Hz, touch, vibration
+- [ ] Screen took long to come back on after the timeout once
+- [ ] SELinux enforcing (own domains are permissive; property denials gone with the fs_struct fix)
+- [ ] FBE + metadata encryption
+- [ ] Fingerprint: LineageOS's Samsung AIDL service + blobs in proprietary/ + fplegacy
+- [ ] GSI boot test, VTS/CTS subsets
+- [ ] Long term (compliance): 6.18 LTS kernel instead of mainline; Android 17 officially supports LTS kernels only (netd patch is a deviation)
+- [ ] Consider ANGLE on Turnip for GLES (would drop LineageOS's Mesa)
 
 ## Cleanup
 
