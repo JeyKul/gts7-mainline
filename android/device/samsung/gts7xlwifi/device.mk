@@ -9,7 +9,7 @@ PRODUCT_CHARACTERISTICS := tablet
 PRODUCT_AAPT_CONFIG := normal large xlarge
 PRODUCT_AAPT_PREF_CONFIG := xhdpi
 # Resource overlays as static vendor RROs (rro/): a GSI replaces system and product
-PRODUCT_PACKAGES += FrameworksResGts7xl SettingsGts7xl SettingsProviderGts7xl
+PRODUCT_PACKAGES += FrameworksResGts7xl SettingsGts7xl SettingsProviderGts7xl SystemUIGts7xl
 PRODUCT_RUNTIMES := runtime_libart_default
 PRODUCT_OTA_ENFORCE_VINTF_KERNEL_REQUIREMENTS := false
 

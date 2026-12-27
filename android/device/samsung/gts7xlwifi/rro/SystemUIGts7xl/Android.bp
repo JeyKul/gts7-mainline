@@ -1,0 +1,5 @@
+// Static vendor RRO for SystemUI: lives in vendor, so it survives a GSI system
+runtime_resource_overlay {
+    name: "SystemUIGts7xl",
+    vendor: true,
+}
