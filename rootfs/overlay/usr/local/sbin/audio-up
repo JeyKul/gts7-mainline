@@ -36,7 +36,7 @@ for i in $(seq 1 60); do P=$(pgrep -o -x pulseaudio); [ -n "$P" ] && break; slee
 U=$(ps -o user= -p $P | tr -d ' ')
 sleep 3
 R=$(tr "\0" "\n" < /proc/$P/environ | sed -n "s/^XDG_RUNTIME_DIR=//p")
-pa() { su $U -s /bin/sh -c "XDG_RUNTIME_DIR=$R pactl $*"; }
+pa() { su $U -s /bin/sh -c 'XDG_RUNTIME_DIR=$0 exec pactl "$@"' "$R" "$@"; }
 # PulseAudio's own card probe can hold the PCM right after it starts: retry until it is there
 want() { # kind name module args...
 	k=$1 n=$2; shift 2
@@ -47,9 +47,9 @@ want() { # kind name module args...
 	done
 	echo "audio-up: no $n" > /dev/kmsg
 }
-want sinks speakers module-alsa-sink device=hw:0,0 sink_name=speakers sink_properties=device.description=Speakers rate=48000 format=s16le channels=4 channel_map=front-left,front-right,rear-left,rear-right tsched=0
+want sinks speakers module-alsa-sink device=hw:0,0 sink_name=speakers "sink_properties=\"device.description='Speakers (no limiter)'\"" rate=48000 format=s16le channels=4 channel_map=front-left,front-right,rear-left,rear-right tsched=0
 pa set-sink-volume speakers 30%
-want sinks limited module-ladspa-sink sink_name=limited sink_master=speakers plugin=fast_lookahead_limiter_1913 label=fastLookaheadLimiter control=0,-6,0.025 channels=4 channel_map=front-left,front-right,rear-left,rear-right sink_properties=device.description=Limited
+want sinks limited module-ladspa-sink sink_name=limited sink_master=speakers plugin=fast_lookahead_limiter_1913 label=fastLookaheadLimiter control=0,-6,0.025 channels=4 channel_map=front-left,front-right,rear-left,rear-right sink_properties=device.description=Speakers
 pa set-default-sink limited
 want sources mic module-alsa-source device=hw:0,1 source_name=mic source_properties=device.description=Microphone rate=48000 format=s16le channels=2 channel_map=front-left,front-right
 pa set-default-source mic

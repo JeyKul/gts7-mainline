@@ -28,7 +28,7 @@ See the status tables in `README.md`.
 - [x] Autoloads at boot, PulseAudio sink `speakers`, amps at stock gain
 - [ ] Root cause of distortion unknown; limiter reduces it, amp gain now stock, retest
 - [x] Amps fail to wake from hibernate with this firmware (`-ENOMSG`, then `-110`): runtime PM off, PulseAudio idle suspend off
-- [x] Limiter sink `limited` (ZaMaximX2, -6 dB) in front of the speakers: distortion a lot better by ear, autoloads
+- [x] Limiter sink `limited` (ZaMaximX2, -6 dB) in front of the speakers: distortion a lot better by ear, autoloads; shown as "Speakers", the raw sink as "Speakers (no limiter)" (2026-12-27)
 - [ ] S24 sink and the equalizer sink together made audio barely audible; S16 kept, equalizer sink removed
 - [ ] `CAL_AMBIENT` reads back 0, stored value 29; unexplained
 - [x] 4.0 output, one TDM slot per speaker; positions confirmed by ear
