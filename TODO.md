@@ -63,6 +63,7 @@ is busy, Wi-Fi wakes for messages, music keeps playing with the screen off.
 - [ ] Samsung Wi-Fi firmware crashes on PCIe remove (MHI RDDM): never ship it while anything removes the port
 - [ ] Low priority: timezone from GPS position (KDE has no automatic timezone)
 - [ ] The ~100 mA outlier runs (full SoC sleep, external load sometimes stays on)
+- [ ] Cover sleep inverted (2026-12-27, user): flipping the keyboard cover over does not sleep, opening it sends the tablet to sleep. Not the overnight drain test per the user. Check the pogo hall values / SW_LID / tablet-mode switch path (0061-0063, gts7xl-cover-touch, logind lid handling) and the sensors (sensord: accel, hinge/lid angle, tablet mode) again
 - [ ] Idea for later: evaluate a postmarketOS port (mobile-first userspace, much of our systemd glue exists there)
 
 ### Fingerprint UX
