@@ -230,6 +230,14 @@ class Bridge:
             elif t == 1 and self.mode:                      # acquired
                 if w[0] in (2, 3, 4, 5) or w[0] >= 0x2716:
                     self.send(f'RETRY {w[0]}')
+            elif t == -1 and w[0] == 1004 and self.mode == 'verify':
+                # Samsung's HAL answers an authenticate with nothing enrolled with
+                # vendor error 1004 right away. That is "no match": fprintd's
+                # duplicate check before the first enroll must go on to the enroll
+                self.mode = None
+                self.hal_cmd('cancel', wait=False)
+                self.send('NOMATCH')
+                self.end_op()
             elif t == -1:                                    # error (5 = canceled)
                 if self.mode and w[0] != 5:
                     self.mode = None
