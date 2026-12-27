@@ -66,6 +66,11 @@ is busy, Wi-Fi wakes for messages, music keeps playing with the screen off.
 - [ ] Cover sleep inverted (2026-12-27, user): flipping the keyboard cover over does not sleep, opening it sends the tablet to sleep. Not the overnight drain test per the user. Check the pogo hall values / SW_LID / tablet-mode switch path (0061-0063, gts7xl-cover-touch, logind lid handling) and the sensors (sensord: accel, hinge/lid angle, tablet mode) again
 - [ ] Idea for later: evaluate a postmarketOS port (mobile-first userspace, much of our systemd glue exists there)
 
+### OLED care (user ideas 2026-12-27)
+- [ ] Burn-in protection like crDroid's pixel shift: move static UI (Plasma panel, clock, tray) by a few pixels every few minutes; KWin effect or script, also for GNOME (Shell extension)
+- [ ] Battery with the screen on: panel ACL (stock acl_on_tx_cmds / acl_off) = Samsung's automatic current limiting, a panel-side power save for bright content; expose it in the panel driver and Galaxy Companion
+- [ ] Optional OLED power-save overlay (dim/black-out unused areas, darker theme on battery); an every-other-pixel grid saves power but costs sharpness: only as an opt-in experiment
+
 ### Fingerprint UX
 - [ ] gts7xl-fp-extract, gts7xl-firstboot (with attach()) and fp-icon into the gts7xl-fingerprint package (now installer overlay only; this tablet got them by hand)
 - [ ] Overlay broken since rendering at output pixels (wp_viewporter/fractional scale): find out what the user sees, fix or revert
