@@ -94,6 +94,8 @@ class Bridge:
             self.sensor_raw = None
         self.finger = False
         self.saved_bl = None
+        self.sync = 0               # overlays that answer LIT once their dark frame is up
+        self.lit = threading.Event()
         self.hal = None
         self.replies = []
         self.cond = threading.Condition()
@@ -143,7 +145,13 @@ class Bridge:
             if line == 'HELLO':
                 self.overlays += 1
                 passive = False
+                sync = False
                 log('overlay connected')
+            elif line == 'SYNC 1' and not sync:
+                sync = True
+                self.sync += 1
+            elif line == 'LIT':
+                self.lit.set()
             elif line in ('PASSIVE 1', 'PASSIVE 0'):
                 if (line == 'PASSIVE 1') != passive:
                     passive = line == 'PASSIVE 1'
@@ -164,6 +172,8 @@ class Bridge:
             elif line == 'TOUCH UP' and self.finger:
                 self.finger_up()
         self.overlays = max(0, self.overlays - 1)
+        if sync:
+            self.sync = max(0, self.sync - 1)
         if passive:
             self.passive = max(0, self.passive - 1)
         if c in self.listeners:
@@ -298,25 +308,36 @@ class Bridge:
     # --- touch: what SystemUI does on stock ----------------------------------------
     def finger_down(self):
         self.finger = True
+        self.lit.clear()
+        self.send('FINGER DOWN')
+        self.broadcast('FINGER DOWN')
+        if self.sync:
+            # The overlay swaps in its dark mask (sized for the current brightness)
+            # and says LIT once that frame is up: raising the backlight before it
+            # would flash the whole screen
+            self.lit.wait(0.1)
         try:
             self.saved_bl = open(BL + '/brightness').read().strip()
             open(BL + '/brightness', 'w').write(open(BL + '/max_brightness').read().strip())
         except OSError:
             pass
-        self.send('FINGER DOWN')
-        self.broadcast('FINGER DOWN')
-        time.sleep(0.1)             # the overlay's white spot, at full brightness, first
-        self.hal_cmd('req 22 2', wait=False)
+        # One panel frame for the brightness to take, then let the HAL capture
+        time.sleep(0.02 if self.sync else 0.1)
+        if self.finger:
+            self.hal_cmd('req 22 2', wait=False)
 
     def finger_up(self):
         self.finger = False
         self.hal_cmd('req 22 1', wait=False)
+        # Backlight down first, then the mask off: the other order flashes
         if self.saved_bl is not None:
             try:
                 open(BL + '/brightness', 'w').write(self.saved_bl)
             except OSError:
                 pass
             self.saved_bl = None
+            if self.sync:
+                time.sleep(0.02)
         self.send('FINGER UP')
         self.broadcast('FINGER UP')
 

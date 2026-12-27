@@ -23,6 +23,11 @@ import struct, subprocess, sys, tempfile, zipfile
 FIRSTBOOT = os.environ.get('GTS7XL_FIRSTBOOT', '/usr/local/sbin/gts7xl-firstboot')
 OURS = os.environ.get('GTS7XL_FP_LIB', '/usr/lib/gts7xl-fp')
 ROOT = '/var/lib/gts7xl-fp/root'
+# Samsung's enrollment animations (Lottie JSON) for the enroll screen, readable by the
+# desktop user. Taken from the stock system image like the HAL, never redistributed
+ANIM = '/var/lib/gts7xl-fp-ui'
+ANIM_APK = ('system/priv-app/BiometricSetting/BiometricSetting.apk', 'priv-app/BiometricSetting/BiometricSetting.apk')
+ANIM_PREFIXES = ('assets/fingerprint_', 'assets/indisplay_fingerprint_', 'assets/ic_fingerprint_')
 SERVICES = ('gts7xl-fpbridge.service', 'gts7xl-fplegacy.service')
 # What fp-hal dlopen()s; everything else follows from these
 HAL = ('lib64/hw/fingerprint.default.so', 'lib64/hw/gatekeeper.mdfpp.so')
@@ -275,6 +280,29 @@ def systemctl(*a):
                           text=True).stdout.strip()
 
 
+def animations(system, dest=ANIM):
+    """Copy the fingerprint Lottie files out of BiometricSetting.apk; optional."""
+    apk = next((os.path.join(system, a) for a in ANIM_APK if os.path.isfile(os.path.join(system, a))), None)
+    if not apk:
+        return 0
+    tmp = dest + '.new'
+    shutil.rmtree(tmp, ignore_errors=True)
+    os.makedirs(tmp, mode=0o755)
+    n = 0
+    with zipfile.ZipFile(apk) as z:
+        for name in z.namelist():
+            if name.endswith('.json') and name.startswith(ANIM_PREFIXES):
+                out = os.path.join(tmp, os.path.basename(name))
+                with z.open(name) as src, open(out, 'wb') as dst:
+                    shutil.copyfileobj(src, dst)
+                os.chmod(out, 0o644)
+                n += 1
+    shutil.rmtree(dest, ignore_errors=True)
+    os.rename(tmp, dest)
+    os.chmod(dest, 0o755)
+    return n
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--root', default=ROOT)
@@ -309,9 +337,13 @@ def main():
         fb = load_firstboot() if not (a.vendor and a.system) or os.geteuid() == 0 else None
         if a.vendor and a.system:
             build(tmp, a.vendor, a.system, fb)
+            anim = animations(a.system) if a.root == ROOT else 0
         else:
             with Partition(fb, 'vendor') as vendor, Partition(fb, 'system') as system:
                 build(tmp, vendor, system, fb)
+                anim = animations(system) if a.root == ROOT else 0
+        if anim:
+            print('enroll animations: %d in %s' % (anim, ANIM))
     except Exception as e:
         shutil.rmtree(tmp, ignore_errors=True)
         print('FAILED: %s' % e)
