@@ -62,6 +62,16 @@ is busy, Wi-Fi wakes for messages, music keeps playing with the screen off.
 - [ ] Amps: hibernate wake fails (-ENOMSG/-110), fix so they can sleep
 - [ ] Samsung Wi-Fi firmware crashes on PCIe remove (MHI RDDM): never ship it while anything removes the port
 - [ ] Low priority: timezone from GPS position (KDE has no automatic timezone)
+- [ ] The ~100 mA outlier runs (full SoC sleep, external load sometimes stays on)
+- [ ] Idea for later: evaluate a postmarketOS port (mobile-first userspace, much of our systemd glue exists there)
+
+### Fingerprint UX
+- [ ] gts7xl-fp-extract, gts7xl-firstboot (with attach()) and fp-icon into the gts7xl-fingerprint package (now installer overlay only; this tablet got them by hand)
+- [ ] Overlay broken since rendering at output pixels (wp_viewporter/fractional scale): find out what the user sees, fix or revert
+- [ ] HBM during capture like stock (gamma_mode2_hbm: 53 E0 + 51 07FF): capture is picky about finger pressure at normal max brightness
+- [ ] Touch IC finger-on-display (stm,support_fod) instead of the raw-coordinate box
+- [ ] Try the panel's fp_green_circle (7A 21) self-display circle
+- [ ] Galaxy Companion: push the stock-firmware branch (full-screen enroll, USB Gadgets, System updates, Stock firmware pages), then the merge/PR
 
 ## Open bugs
 
