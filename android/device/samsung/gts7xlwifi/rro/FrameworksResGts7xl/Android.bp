@@ -1,0 +1,5 @@
+// Static vendor RRO for android: lives in vendor, so it survives a GSI system
+runtime_resource_overlay {
+    name: "FrameworksResGts7xl",
+    vendor: true,
+}

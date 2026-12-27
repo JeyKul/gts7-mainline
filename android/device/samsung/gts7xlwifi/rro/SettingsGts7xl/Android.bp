@@ -1,0 +1,5 @@
+// Static vendor RRO for com.android.settings: lives in vendor, so it survives a GSI system
+runtime_resource_overlay {
+    name: "SettingsGts7xl",
+    vendor: true,
+}

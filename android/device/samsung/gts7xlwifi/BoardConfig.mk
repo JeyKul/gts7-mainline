@@ -69,6 +69,5 @@ BOARD_SEPOLICY_DIRS += device/samsung/gts7xlwifi/sepolicy/minigbm
 # Software KeyMint (no TrustZone access): FBE works, without hardware protection
 BOARD_SEPOLICY_DIRS += device/samsung/gts7xlwifi/sepolicy
 DEVICE_MANIFEST_FILE := device/samsung/gts7xlwifi/manifest.xml
-BOARD_VNDK_VERSION := current
 BUILD_BROKEN_DUP_RULES := true
 BUILD_BROKEN_ELF_PREBUILT_PRODUCT_COPY_FILES := true

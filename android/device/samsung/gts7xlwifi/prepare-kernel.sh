@@ -9,7 +9,7 @@ gzip -9c "$B/arch/arm64/boot/Image" > "$P/Image.gz"
 cat "$P/Image.gz" "$B/arch/arm64/boot/dts/qcom/sm8250-samsung-gts7xlwifi.dtb" > "$P/Image.gz-dtb"
 rm "$P/Image.gz"
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
-make -s -C "$S" O="$B" ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- INSTALL_MOD_PATH="$T" INSTALL_MOD_STRIP=1 modules_install
+make -s -C "$S" O="$B" ARCH=arm64 LLVM=1 INSTALL_MOD_PATH="$T" INSTALL_MOD_STRIP=1 modules_install
 find "$T/lib/modules" -name '*.ko' -exec cp {} "$P/modules/" \;
 LFW=https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain
 for f in qcom/a650_sqe.fw qcom/a650_gmu.bin ath11k/QCA6390/hw2.0/amss.bin ath11k/QCA6390/hw2.0/board-2.bin ath11k/QCA6390/hw2.0/m3.bin qca/htbtfw20.tlv qca/htnv20.bin; do

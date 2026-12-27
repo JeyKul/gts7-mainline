@@ -8,7 +8,8 @@ AB_OTA_UPDATER := false
 PRODUCT_CHARACTERISTICS := tablet
 PRODUCT_AAPT_CONFIG := normal large xlarge
 PRODUCT_AAPT_PREF_CONFIG := xhdpi
-DEVICE_PACKAGE_OVERLAYS += $(LOCAL_PATH)/overlay
+# Resource overlays as static vendor RROs (rro/): a GSI replaces system and product
+PRODUCT_PACKAGES += FrameworksResGts7xl SettingsGts7xl SettingsProviderGts7xl
 PRODUCT_RUNTIMES := runtime_libart_default
 PRODUCT_OTA_ENFORCE_VINTF_KERNEL_REQUIREMENTS := false
 
@@ -127,8 +128,8 @@ PRODUCT_COPY_FILES += \
     $(call find-copy-subdir-files,*,$(LOCAL_PATH)/proprietary/etc/sensors,$(TARGET_COPY_OUT_VENDOR)/etc/sensors) \
     frameworks/native/data/etc/android.hardware.sensor.accelerometer.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.sensor.accelerometer.xml \
     frameworks/native/data/etc/android.hardware.sensor.gyroscope.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.sensor.gyroscope.xml \
-    frameworks/native/data/etc/android.hardware.sensor.compass.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.sensor.compass.xml \
     frameworks/native/data/etc/android.hardware.sensor.light.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.sensor.light.xml
 
 # Hardware test app (hwtest/)
-PRODUCT_PACKAGES += Gts7xlHwTest
+# Hardware test app: debug builds only
+PRODUCT_PACKAGES_DEBUG += Gts7xlHwTest
