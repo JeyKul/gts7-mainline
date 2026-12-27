@@ -126,7 +126,7 @@ is busy, Wi-Fi wakes for messages, music keeps playing with the screen off.
 - [x] DP alt mode / HDMI: automatic, both orientations, 4K60, audio (0055-0059, 2026-11-07)
 - [x] USB 3 next to DP through a dock (0110, 2026-12-25)
 - [x] DP: tablet as power source (hub without charger): the charger's AICL handler looped forever without input and held up all MAX77705 interrupts (0111, 2026-12-25)
-- [ ] DP: hub sometimes needs a power cycle after a tablet-side replug (phone recovers on the same hub)
+- [x] DP: hub needing a power cycle after a replug: not reproducible in the user's tests (2026-12-27)
 - [ ] USB 3 on pin D: dwc3 built in, QMP a module, so dwc3 times out on deferred probe
 - [ ] DP pin C (4 lanes): AUX fails after the QMP switches to DP-only
 - [ ] Suspend: wakes, but the screen stays black until reboot on the firmware framebuffer; targets masked on Arch
