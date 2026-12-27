@@ -100,6 +100,19 @@ Key: ✅ working, 🟡 partial, ❌ not working, ⬜ not started or not tested.
 | Front: 8 MP | ✅ | Same path, 1632x1224 PNG photos, mirrored like a selfie camera; long exposures blur in dim light |
 | Flash LED | ✅ | `Flashlight` app, up to 100mA |
 
+## Disclaimer
+
+This project has been made entirely with AI. I tested it carefully on my own tablet to make sure everything works as intended.
+Use it at your own risk, I am not responsible for any damage. If you can: back up all partitions first and keep the stock firmware for Odin.
+These partitions are read from or written to:
+
+**Read from:**
+apnhlos, efs, sec_efs, persist and super (only if super still has the stock files we need)
+
+**Written to:**
+boot, dtbo, param, userdata (Odin with the stock firmware puts them all back)
+The Android port also writes super.
+
 ## Installing
 
 Download the newest release (not a prerelease) from [Releases](https://github.com/JeyKul/gts7xl-mainline/releases). Every CI build is also published as a prerelease named `installer-<run>`, for testing. Requires an unlocked bootloader and TWRP. This erases all data on the tablet. The 1.0 installer was tested end to end on an SM-T970 (2026-12-27).
