@@ -20,7 +20,7 @@ Key: ✅ working, 🟡 partial, ❌ not working, ⬜ not started or not tested.
 | RAM | ✅ | Reserved memory follows the stock map |
 | Storage: UFS | ✅ | Booting and running from `userdata` |
 | microSD slot | ✅ | UHS-I SDR104 (sdhc_2, card detect on gpio77) |
-| Suspend | 🟡 | Full SoC sleep since 2026-12-27: AOSS/CX collapse and DDR self-refresh for the whole suspend (`fw_devlink.sync_state=timeout`: gcc and the interconnects never got sync_state and kept the bootloader's votes). OLED supply off with the screen (0120). Drain 59 mA asleep (15 min unplugged, fuel gauge; was 139, stock 15-30). Wi-Fi stays connected (WoWLAN): a packet to the tablet wakes it. Power key, timer and cover wake; touchscreen off while the cover is closed. Still stopped for sleep: sensor streams (`gts7xl-sleep`), audio (`gts7xl-audio-sleep`). Next: the remaining ~30 mA, music and sensors through suspend, quick re-sleep after a wake. Details in `TODO.md` |
+| Suspend | 🟡 | Full SoC sleep (AOSS/CX collapse, DDR self-refresh) since 2026-12-27 (`fw_devlink.sync_state=timeout`). OLED supply off with the screen (0120). Drain asleep about 38 mA with Wi-Fi off, the default (fuel gauge coulomb counter; stock 15-30 mA). Wi-Fi can stay connected while asleep (Galaxy Companion > Other > Sleep), at about 110 mA. Power key, timer and cover wake; the screen goes off at once when the cover closes. Details in `SLEEP.md` and `TODO.md` |
 | Thermal sensors and throttling | ✅ | 24 SoC zones plus `batt-thermal`, `chg-thermal`, `blkt-thermal` (blkt through Samsung's table), `skin-msm-thermal` (next to the SoC, not the skin); the fuel gauge reports batt_thm (was a fixed 25 C), so the skin limiter works. CPU cooling engages at the 90 C trip (`gts7xl-thermal-check --emulate`); 10 min of all-core + GPU load levels off at 85.6 C, under the trip: the SoC's hardware limiter (LMh) holds the cores at about 85 C. The skin limiter stays on batt_thm, the only sensor at the back; blkt follows the charger |
 | Real-time clock | ✅ | PMIC RTC is read-only, so `gts7xl-rtc-offset` keeps an offset on top of it like Android: saved after each NTP sync, applied 4.5 s into boot, before Wi-Fi |
 | Hardware buttons: power, volume | ✅ | Emergency reboot combo works |
@@ -102,7 +102,7 @@ Key: ✅ working, 🟡 partial, ❌ not working, ⬜ not started or not tested.
 
 ## Installing
 
-Every build is a prerelease under [Releases](https://github.com/JeyKul/gts7xl-mainline/releases), named `installer-<run>`. Requires an unlocked bootloader and TWRP. This erases all data on the tablet. So far this was tested on one tablet with a locally served installer; the published build has not been tested end to end.
+Download the newest release (not a prerelease) from [Releases](https://github.com/JeyKul/gts7xl-mainline/releases). Every CI build is also published as a prerelease named `installer-<run>`, for testing. Requires an unlocked bootloader and TWRP. This erases all data on the tablet. The 1.0 installer was tested end to end on an SM-T970 (2026-12-27).
 
 1. In TWRP: Wipe, Format Data, then reboot to recovery. `ext4` is the tested filesystem.
 2. Flash `gts7xlwifi-arch-twrp.zip` for the complete system, or write `gts7xlwifi-boot.img` to `boot` to get only the installer. With the image alone, zero `boot` first, blank the first 4KB of `dtbo` and clear byte 0 of `param`; the zip does this for you.
