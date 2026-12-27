@@ -4,6 +4,13 @@ Linux v7.4 (rc5) and Arch Linux ARM on the Snapdragon 865 Tab S7+, booted direct
 
 <p align="center"><a href="https://jeykul.github.io/gts7xl-mainline/"><img alt="progress" src="https://img.shields.io/badge/dynamic/json?url=https://jeykul.github.io/gts7xl-mainline/progress.json&query=%24.score&suffix=%25&label=progress&color=2ea043&style=for-the-badge"> <img alt="usability" src="https://img.shields.io/badge/dynamic/json?url=https://jeykul.github.io/gts7xl-mainline/progress.json&query=%24.usability&label=usability&color=d4a72c&style=for-the-badge"></a><br><b><a href="https://jeykul.github.io/gts7xl-mainline/">📊 Live progress page</a></b></p>
 
+<p align="center">
+  <img src="docs/screenshots/kde-companion-fastfetch.png" alt="KDE Plasma on the Galaxy Tab S7+ with Galaxy Companion and fastfetch" width="900"><br>
+  <sub>KDE Plasma 6.4 on the Tab S7+: Galaxy Companion and fastfetch, 2800x1752 at 120 Hz</sub>
+</p>
+
+<p align="center"><b><a href="https://github.com/JeyKul/gts7xl-mainline/releases/latest">⬇️ Download the latest release</a></b></p>
+
 **Android:** AOSP 17 on the same kernel, with a TWRP-flashable zip. Install and build steps are in [android/README.md](android/README.md).
 
 Experimental. It's Linux or Android, not both: installing replaces `boot` and `dtbo` and erases `userdata`, so back up every partition first.
