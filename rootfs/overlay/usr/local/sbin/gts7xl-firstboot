@@ -179,6 +179,17 @@ def wifimac():
     os.makedirs(d,exist_ok=True)
     open(d+'/20-gts7xl-mac.conf','w').write(
         '[device]\nwifi.scan-rand-mac-address=no\n\n[connection]\nwifi.cloned-mac-address=preserve\n')
+    # The .link file counts from the next time the interface appears; at first
+    # boot it exists already, so set the address now (down first: the driver
+    # refuses a new address while the interface is up)
+    if DEST=='/usr/lib/firmware':
+        for n in os.listdir('/sys/class/net'):
+            drv=os.path.realpath('/sys/class/net/%s/device/driver'%n)
+            if os.path.basename(drv)=='ath11k_pci':
+                cur=open('/sys/class/net/%s/address'%n).read().strip().upper()
+                if cur!=a:
+                    subprocess.run(['ip','link','set','dev',n,'down'],check=False)
+                    subprocess.run(['ip','link','set','dev',n,'address',a],check=False)
 
 def main():
     failed=[]
