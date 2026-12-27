@@ -2,3 +2,6 @@
 # Keep them out of file managers and their mount buttons; Linux itself runs from
 # userdata and the microSD card (mmc) and USB drives stay visible.
 SUBSYSTEM=="block", ENV{ID_PATH}=="platform-1d84000.ufshc-*", ENV{UDISKS_IGNORE}="1"
+# The microSD slot is built in, but the card is removable media: the desktop user
+# mounts it without an admin password (also at login, Galaxy Companion > Other)
+SUBSYSTEM=="block", ENV{ID_PATH}=="platform-8804000.mmc", ENV{UDISKS_SYSTEM}="0"
