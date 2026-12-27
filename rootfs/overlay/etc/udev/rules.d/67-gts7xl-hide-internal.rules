@@ -1,0 +1,4 @@
+# The internal UFS holds Android's ~70 partitions (firmware, EFS, modem, super, ...).
+# Keep them out of file managers and their mount buttons; Linux itself runs from
+# userdata and the microSD card (mmc) and USB drives stay visible.
+SUBSYSTEM=="block", ENV{ID_PATH}=="platform-1d84000.ufshc-*", ENV{UDISKS_IGNORE}="1"

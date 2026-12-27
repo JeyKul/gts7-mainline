@@ -9,3 +9,8 @@ galaxy-companion
 pacman-contrib
 fakeroot
 qt6-lottie
+exfatprogs
+dosfstools
+ntfs-3g
+f2fs-tools
+xfsprogs
