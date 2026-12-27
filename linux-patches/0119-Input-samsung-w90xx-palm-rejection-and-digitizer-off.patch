@@ -1,0 +1,265 @@
+From 3105f76bd5465e19e88257177e776e1880570c10 Mon Sep 17 00:00:00 2001
+From: JeyKul <77121325+JeyKul@users.noreply.github.com>
+Date: Sun, 27 Dec 2026 01:12:59 +0100
+Subject: [PATCH] Input: samsung-w90xx - palm rejection and digitizer off while
+ docked
+
+Two switches for Galaxy Companion's S Pen page:
+
+ignore_finger_while_hovering (default on): an input filter on the
+panel's touchscreen drops finger contacts that start while the pen is in
+range or left it less than 300 ms ago. Contacts already down when the pen
+arrives keep going, so nothing is left stuck; their slots, and the
+single-touch emulation, pass only for contacts that were let through.
+
+disable_digitizer_when_docked: no pen events while the pen is in the
+garage.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01SnjAfmLzCSJZoaKJ72cSGd
+---
+ drivers/input/touchscreen/samsung-w90xx.c | 185 ++++++++++++++++++++++
+ 1 file changed, 185 insertions(+)
+
+diff --git a/drivers/input/touchscreen/samsung-w90xx.c b/drivers/input/touchscreen/samsung-w90xx.c
+index da34165d76c2..fafc2b1c9572 100644
+--- a/drivers/input/touchscreen/samsung-w90xx.c
++++ b/drivers/input/touchscreen/samsung-w90xx.c
+@@ -12,6 +12,7 @@
+ #include <linux/module.h>
+ #include <linux/of.h>
+ #include <linux/regulator/consumer.h>
++#include <linux/slab.h>
+ #include <linux/workqueue.h>
+ 
+ #define W90XX_COORD_LEN		(16 + 1)
+@@ -47,6 +48,10 @@
+ #define W90XX_CHG_OFF_KEEP_1	7
+ #define W90XX_CHG_OFF_KEEP_2	9
+ 
++/* Finger contacts that start this long after the pen left are let through */
++#define W90XX_HOVER_GRACE_MS	300
++#define W90XX_MAX_SLOTS		32
++
+ enum w90xx_pen_charge { PEN_CHARGE_UNKNOWN, PEN_CHARGING, PEN_CHARGE_FULL, PEN_NOT_CHARGING };
+ 
+ struct w90xx {
+@@ -62,6 +67,20 @@ struct w90xx {
+ 	u8 charge_stage;
+ 	u8 garage_direction;		/* 1 tip up, 2 tip down, 0 unknown */
+ 	enum w90xx_pen_charge charge;
++
++	/*
++	 * Palm rejection: an input filter on the touchscreen drops finger
++	 * contacts that start while the pen is in range.  Contacts already
++	 * down keep going, so no touch is left stuck.
++	 */
++	bool reject_touch;		/* ignore_finger_while_hovering */
++	bool docked_off;		/* disable_digitizer_when_docked */
++	unsigned long prox_until;	/* jiffies: pen in range until then */
++	struct input_handler filter;
++	int slot;
++	DECLARE_BITMAP(active, W90XX_MAX_SLOTS);
++	DECLARE_BITMAP(blocked, W90XX_MAX_SLOTS);
++	DECLARE_BITMAP(scratch, W90XX_MAX_SLOTS);
+ };
+ 
+ static int w90xx_send(struct w90xx *pen, u8 cmd)
+@@ -206,6 +225,11 @@ static irqreturn_t w90xx_irq(int irq, void *dev_id)
+ 	tip = d[0] & 0x10;
+ 	pressure = ((d[5] & 0x0f) << 8) | d[6];
+ 
++	if (READ_ONCE(pen->docked_off) && READ_ONCE(pen->docked))
++		return IRQ_HANDLED;
++	if (prox)
++		WRITE_ONCE(pen->prox_until, jiffies + msecs_to_jiffies(W90XX_HOVER_GRACE_MS));
++
+ 	if (prox && !pen->tool)
+ 		pen->tool = (d[0] & 0x40) ? BTN_TOOL_RUBBER : BTN_TOOL_PEN;
+ 
+@@ -230,6 +254,105 @@ static irqreturn_t w90xx_irq(int irq, void *dev_id)
+ 	return IRQ_HANDLED;
+ }
+ 
++static bool w90xx_hovering(struct w90xx *pen)
++{
++	return READ_ONCE(pen->reject_touch) && time_before(jiffies, READ_ONCE(pen->prox_until));
++}
++
++static bool w90xx_touch_filter(struct input_handle *handle, unsigned int type,
++			       unsigned int code, int value)
++{
++	struct w90xx *pen = container_of(handle->handler, struct w90xx, filter);
++	unsigned int slot = pen->slot;
++	bool open;
++
++	if (type == EV_ABS && code == ABS_MT_SLOT) {
++		pen->slot = clamp(value, 0, W90XX_MAX_SLOTS - 1);
++		return false;
++	}
++	if (type == EV_ABS && code == ABS_MT_TRACKING_ID) {
++		if (value >= 0) {
++			__set_bit(slot, pen->active);
++			if (w90xx_hovering(pen))
++				__set_bit(slot, pen->blocked);
++			return test_bit(slot, pen->blocked);
++		}
++		__clear_bit(slot, pen->active);
++		return __test_and_clear_bit(slot, pen->blocked);
++	}
++	if (type == EV_ABS && code >= ABS_MT_TOUCH_MAJOR && code <= ABS_MT_TOOL_Y)
++		return test_bit(slot, pen->blocked);
++
++	/* Single-touch emulation: only while a contact that was let through is down */
++	bitmap_andnot(pen->scratch, pen->active, pen->blocked, W90XX_MAX_SLOTS);
++	open = !bitmap_empty(pen->scratch, W90XX_MAX_SLOTS);
++	if (type == EV_KEY && code == BTN_TOUCH)
++		return !!value != open;
++	if (type == EV_KEY && (code == BTN_TOOL_FINGER || code == BTN_TOOL_DOUBLETAP ||
++			       code == BTN_TOOL_TRIPLETAP || code == BTN_TOOL_QUADTAP ||
++			       code == BTN_TOOL_QUINTTAP))
++		return value && !open;
++	if (type == EV_ABS && (code == ABS_X || code == ABS_Y || code == ABS_PRESSURE))
++		return !open;
++	return false;
++}
++
++static bool w90xx_touch_match(struct input_handler *handler, struct input_dev *dev)
++{
++	struct w90xx *pen = container_of(handler, struct w90xx, filter);
++
++	/* The panel's touchscreen: direct, multitouch, not this pen */
++	return dev != pen->input && test_bit(INPUT_PROP_DIRECT, dev->propbit) &&
++	       test_bit(ABS_MT_TRACKING_ID, dev->absbit) &&
++	       !test_bit(BTN_TOOL_PEN, dev->keybit);
++}
++
++static int w90xx_touch_connect(struct input_handler *handler, struct input_dev *dev,
++			       const struct input_device_id *id)
++{
++	struct input_handle *handle;
++	int ret;
++
++	handle = kzalloc(sizeof(*handle), GFP_KERNEL);
++	if (!handle)
++		return -ENOMEM;
++	handle->dev = dev;
++	handle->handler = handler;
++	handle->name = "w90xx-palm";
++	ret = input_register_handle(handle);
++	if (ret)
++		goto err_free;
++	ret = input_open_device(handle);
++	if (ret)
++		goto err_unregister;
++	return 0;
++
++err_unregister:
++	input_unregister_handle(handle);
++err_free:
++	kfree(handle);
++	return ret;
++}
++
++static void w90xx_touch_disconnect(struct input_handle *handle)
++{
++	input_close_device(handle);
++	input_unregister_handle(handle);
++	kfree(handle);
++}
++
++static const struct input_device_id w90xx_touch_ids[] = {
++	{ .flags = INPUT_DEVICE_ID_MATCH_EVBIT, .evbit = { BIT_MASK(EV_ABS) } },
++	{ }
++};
++
++static void w90xx_unregister_filter(void *data)
++{
++	struct w90xx *pen = data;
++
++	input_unregister_handler(&pen->filter);
++}
++
+ static int w90xx_probe(struct i2c_client *client)
+ {
+ 	static const u8 start = W90XX_CMD_START;
+@@ -315,6 +438,20 @@ static int w90xx_probe(struct i2c_client *client)
+ 		}
+ 	}
+ 
++	pen->reject_touch = true;
++	pen->filter.filter = w90xx_touch_filter;
++	pen->filter.match = w90xx_touch_match;
++	pen->filter.connect = w90xx_touch_connect;
++	pen->filter.disconnect = w90xx_touch_disconnect;
++	pen->filter.name = "w90xx-palm";
++	pen->filter.id_table = w90xx_touch_ids;
++	ret = input_register_handler(&pen->filter);
++	if (ret)
++		return dev_err_probe(dev, ret, "failed to register touch filter\n");
++	ret = devm_add_action_or_reset(dev, w90xx_unregister_filter, pen);
++	if (ret)
++		return ret;
++
+ 	dev_info(dev, "pen digitizer started\n");
+ 	return 0;
+ }
+@@ -397,7 +534,55 @@ static ssize_t pen_ble_reset_store(struct device *dev, struct device_attribute *
+ }
+ static DEVICE_ATTR_WO(pen_ble_reset);
+ 
++static ssize_t w90xx_bool_show(bool *val, char *buf)
++{
++	return sysfs_emit(buf, "%d\n", READ_ONCE(*val));
++}
++
++static ssize_t w90xx_bool_store(bool *val, const char *buf, size_t count)
++{
++	bool on;
++	int ret = kstrtobool(buf, &on);
++
++	if (ret)
++		return ret;
++	WRITE_ONCE(*val, on);
++	return count;
++}
++
++/* Galaxy Companion's "Ignore finger touches while hovering" */
++static ssize_t ignore_finger_while_hovering_show(struct device *dev,
++						 struct device_attribute *attr, char *buf)
++{
++	return w90xx_bool_show(&((struct w90xx *)dev_get_drvdata(dev))->reject_touch, buf);
++}
++
++static ssize_t ignore_finger_while_hovering_store(struct device *dev,
++						  struct device_attribute *attr,
++						  const char *buf, size_t count)
++{
++	return w90xx_bool_store(&((struct w90xx *)dev_get_drvdata(dev))->reject_touch, buf, count);
++}
++static DEVICE_ATTR_RW(ignore_finger_while_hovering);
++
++/* "Disable the digitizer while docked" */
++static ssize_t disable_digitizer_when_docked_show(struct device *dev,
++						  struct device_attribute *attr, char *buf)
++{
++	return w90xx_bool_show(&((struct w90xx *)dev_get_drvdata(dev))->docked_off, buf);
++}
++
++static ssize_t disable_digitizer_when_docked_store(struct device *dev,
++						   struct device_attribute *attr,
++						   const char *buf, size_t count)
++{
++	return w90xx_bool_store(&((struct w90xx *)dev_get_drvdata(dev))->docked_off, buf, count);
++}
++static DEVICE_ATTR_RW(disable_digitizer_when_docked);
++
+ static struct attribute *w90xx_attrs[] = {
++	&dev_attr_ignore_finger_while_hovering.attr,
++	&dev_attr_disable_digitizer_when_docked.attr,
+ 	&dev_attr_ble_charge.attr,
+ 	&dev_attr_pen_docked.attr,
+ 	&dev_attr_pen_charging.attr,
+-- 
+2.98.0
+
