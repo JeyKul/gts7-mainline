@@ -217,12 +217,21 @@ static int read_int(const char *path)
 static uint32_t mask_alpha(int level)
 {
 	int max = read_int(BL "max_brightness");
-	double a;
+	double t;
 
 	if (level < 0 || max <= 0)
-		return 0xd9;
-	a = 1.0 - (double)level / max;
-	return (uint32_t)lround((a < 0 ? 0 : a) * 255.0);
+		return 0xb3;
+	/*
+	 * What the rest of the screen lets through at full backlight, so it looks as
+	 * bright as before the backlight went up. Measured on this panel with a
+	 * camera at fixed exposure (gray test image, matched by bisection):
+	 * 0.20 at level 1, 0.23 at 16, 0.28 at 64, 0.435 at 256, 0.75 at 1024,
+	 * 1 at 2047; t = 0.2 + 0.8 * (level/max)^0.57 fits all of them
+	 */
+	t = 0.2 + 0.8 * pow((double)level / max, 0.57);
+	if (t > 1)
+		t = 1;
+	return (uint32_t)lround((1 - t) * 255.0);
 }
 
 static void free_buffers(void)

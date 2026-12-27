@@ -317,9 +317,11 @@ class Bridge:
         self.broadcast('FINGER DOWN')
         if self.sync:
             # The overlay swaps in its dark mask (sized for the current brightness)
-            # and says LIT once that frame is up: raising the backlight before it
-            # would flash the whole screen
-            self.lit.wait(0.1)
+            # and says LIT when the compositor takes that frame; one more refresh
+            # (8 ms at 120 Hz, 17 ms at 60 Hz) until it is really on the panel,
+            # else the backlight rises over the old frame and flashes
+            if self.lit.wait(0.1):
+                time.sleep(0.018)
         try:
             self.saved_bl = open(BL + '/brightness').read().strip()
             open(BL + '/brightness', 'w').write(open(BL + '/max_brightness').read().strip())
@@ -333,15 +335,14 @@ class Bridge:
     def finger_up(self):
         self.finger = False
         self.hal_cmd('req 22 1', wait=False)
-        # Backlight down first, then the mask off: the other order flashes
+        # Backlight down first (it takes effect at the next panel frame), mask off
+        # right behind it: the other order flashes, a longer gap feels sluggish
         if self.saved_bl is not None:
             try:
                 open(BL + '/brightness', 'w').write(self.saved_bl)
             except OSError:
                 pass
             self.saved_bl = None
-            if self.sync:
-                time.sleep(0.02)
         self.send('FINGER UP')
         self.broadcast('FINGER UP')
 
