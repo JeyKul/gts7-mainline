@@ -187,7 +187,8 @@ static void draw(void)
 	struct wl_buffer *old = NULL;
 	int old_released = 0;
 
-	if (!lsurf || bw <= 0 || bh <= 0 || !phases())
+	/* not before the first configure: a 0x0 viewport is a protocol error */
+	if (!lsurf || width <= 0 || height <= 0 || bw <= 0 || bh <= 0 || !phases())
 		return;
 	phase %= phases();
 	if (buf_phase != phase) {
@@ -275,7 +276,7 @@ static void map(void)
 					 ZWLR_LAYER_SURFACE_V1_ANCHOR_LEFT | ZWLR_LAYER_SURFACE_V1_ANCHOR_RIGHT);
 	zwlr_layer_surface_v1_set_exclusive_zone(lsurf, -1);
 	zwlr_layer_surface_v1_set_keyboard_interactivity(lsurf, ZWLR_LAYER_SURFACE_V1_KEYBOARD_INTERACTIVITY_NONE);
-	width = height = 0;
+	width = height = bw = bh = 0;
 	free_buffers();
 	wl_surface_commit(surf);
 }
