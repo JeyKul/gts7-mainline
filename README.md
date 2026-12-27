@@ -20,7 +20,7 @@ Key: ✅ working, 🟡 partial, ❌ not working, ⬜ not started or not tested.
 | RAM | ✅ | Reserved memory follows the stock map |
 | Storage: UFS | ✅ | Booting and running from `userdata` |
 | microSD slot | ✅ | UHS-I SDR104 (sdhc_2, card detect on gpio77) |
-| Suspend | 🟡 | s2idle: power key, timer and cover wake work; touchscreen off while the cover is closed. The apps side now releases every RPMh vote (0075-0078) `gts7xl-sleep` takes Wi-Fi's PCIe down and pauses the sensor streams, `gts7xl-audio-sleep` (user service, logind delay lock) pauses audio. Drain about 210 -> 120 mA (fuel gauge, 5 min). AOSS/DDR sleep not reached yet, see `docs/suspend-drain.md` |
+| Suspend | 🟡 | Full SoC sleep since 2026-12-27: AOSS/CX collapse and DDR self-refresh for the whole suspend (`fw_devlink.sync_state=timeout`: gcc and the interconnects never got sync_state and kept the bootloader's votes). OLED supply off with the screen (0120). Drain 59 mA asleep (15 min unplugged, fuel gauge; was 139, stock 15-30). Wi-Fi stays connected (WoWLAN): a packet to the tablet wakes it. Power key, timer and cover wake; touchscreen off while the cover is closed. Still stopped for sleep: sensor streams (`gts7xl-sleep`), audio (`gts7xl-audio-sleep`). Next: the remaining ~30 mA, music and sensors through suspend, quick re-sleep after a wake. Details in `TODO.md` |
 | Thermal sensors and throttling | ✅ | 24 SoC zones plus `batt-thermal`, `chg-thermal`, `blkt-thermal` (blkt through Samsung's table), `skin-msm-thermal` (next to the SoC, not the skin); the fuel gauge reports batt_thm (was a fixed 25 C), so the skin limiter works. CPU cooling engages at the 90 C trip (`gts7xl-thermal-check --emulate`); 10 min of all-core + GPU load levels off at 85.6 C, under the trip: the SoC's hardware limiter (LMh) holds the cores at about 85 C. The skin limiter stays on batt_thm, the only sensor at the back; blkt follows the charger |
 | Real-time clock | ✅ | PMIC RTC is read-only, so `gts7xl-rtc-offset` keeps an offset on top of it like Android: saved after each NTP sync, applied 4.5 s into boot, before Wi-Fi |
 | Hardware buttons: power, volume | ✅ | Emergency reboot combo works |
@@ -61,7 +61,7 @@ Key: ✅ working, 🟡 partial, ❌ not working, ⬜ not started or not tested.
 
 | Hardware | State | Notes |
 |---|---|---|
-| Wi-Fi: QCA6390 | ✅ | |
+| Wi-Fi: QCA6390 | ✅ | Roams to the stronger access point of the same network, country from the AP; stays connected in suspend and wakes the tablet (WoWLAN) |
 | Bluetooth: QCA6390 | ✅ | Audio to a speaker works; LE, RFCOMM, BNEP, HID (uhid for BLE input) built in 7.4 config; address set again whenever the controller registers |
 | GPS | ✅ | BCM47531 through Broadcom's gpsd in a small Android root built from the tablet's own partitions (`gts7xl-gnss-extract`). `gts7xl-gnss` serves NMEA to GeoClue and powers the chip only while something reads it. First fix in 39 s by a window. Waits for an agent in KDE: the GeoClue demo agent autostarts |
 | Power profiles | ✅ | KDE/GNOME switch through tuned-ppd. `gts7xl-power`: Power Save caps clocks; all profiles step big/prime cores and GPU down when the back (battery thermistor) passes 39/41/46 C; Performance throttles last. Kernel SoC limits unchanged |
