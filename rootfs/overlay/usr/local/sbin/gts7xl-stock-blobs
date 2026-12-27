@@ -24,4 +24,14 @@ if [ -x /usr/local/sbin/gts7xl-fp-extract ]; then
 	rm -f /var/lib/gts7xl-fp.unavailable
 	/usr/local/sbin/gts7xl-fp-extract || { echo "Fingerprint: could not build the HAL root" >&2; rc=1; }
 fi
+# Sensors: the DSP's files from vendor, when the first-boot extract found no Samsung vendor
+# (it writes its props either way, so look for the vendor files themselves)
+if [ -x /usr/local/sbin/gts7xl-sensord-extract ] && [ ! -d /var/lib/gts7xl-sensord/vendor/etc/sensors ]; then
+	if /usr/local/sbin/gts7xl-sensord-extract; then
+		systemctl try-restart 'gts7xl-sensord-*.service' 2>/dev/null
+	else
+		echo "Sensors: could not copy the DSP files" >&2
+		rc=1
+	fi
+fi
 exit $rc
