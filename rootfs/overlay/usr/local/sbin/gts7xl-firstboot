@@ -9,6 +9,7 @@ import glob,os,re,shutil,struct,subprocess,sys,tempfile
 DEST=os.environ.get('GTS7XL_DEST','/usr/lib/firmware')
 ETC=os.environ.get('GTS7XL_ETC','/etc/gts7xl')
 NMCONF=os.environ.get('GTS7XL_NMCONF','/etc/NetworkManager/conf.d')
+NETLINK=os.environ.get('GTS7XL_NETLINK','/etc/systemd/network')
 PL='/dev/disk/by-partlabel/'
 # Samsung's stock images, downloaded by Galaxy Companion when super holds another Android
 STOCK=os.environ.get('GALAXY_COMPANION_STOCK','/var/lib/galaxy-companion/stock')
@@ -167,10 +168,17 @@ def wifimac():
         a=open(need(m+'/wifi/.mac.info')).read().strip().upper()
     if not re.fullmatch('([0-9A-F]{2}:){5}[0-9A-F]{2}',a):
         raise RuntimeError('unexpected Wi-Fi address format')
+    # The interface gets the address at boot (udev applies the .link file), so
+    # NetworkManager never swaps it: swapping back to the chip's 00:03:7f
+    # address before every suspend took over 2 s (interface down/up)
+    os.makedirs(NETLINK,exist_ok=True)
+    open(NETLINK+'/10-gts7xl-wifi.link','w').write(
+        '[Match]\nDriver=ath11k_pci\n\n[Link]\nNamePolicy=keep kernel database onboard slot path\n'
+        'AlternativeNamesPolicy=database onboard slot path\nMACAddressPolicy=none\nMACAddress=%s\n'%a)
     d=NMCONF
     os.makedirs(d,exist_ok=True)
     open(d+'/20-gts7xl-mac.conf','w').write(
-        '[device]\nwifi.scan-rand-mac-address=no\n\n[connection]\nwifi.cloned-mac-address=%s\n'%a)
+        '[device]\nwifi.scan-rand-mac-address=no\n\n[connection]\nwifi.cloned-mac-address=preserve\n')
 
 def main():
     failed=[]
