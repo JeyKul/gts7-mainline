@@ -229,6 +229,9 @@ static uint32_t mask_alpha(int level)
 	 * 1 at 2047; t = 0.2 + 0.8 * (level/max)^0.57 fits all of them
 	 */
 	t = 0.2 + 0.8 * pow((double)level / max, 0.57);
+	/* With the panel's HBM the bridge goes to 500 instead of 420 nit */
+	if (access(BL "device/hbm", W_OK) == 0)
+		t *= 420.0 / 500.0;
 	if (t > 1)
 		t = 1;
 	return (uint32_t)lround((1 - t) * 255.0);

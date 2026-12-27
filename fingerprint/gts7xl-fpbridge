@@ -24,6 +24,7 @@ EVENTS = '/run/gts7xl-fp/events.sock'   # read-only broadcast for the sensor-spo
 STATE = '/var/lib/gts7xl-fp'
 PIN_FILE = STATE + '/gatekeeper.pin'
 BL = '/sys/class/backlight/ae94000.dsi.0'
+HBM = BL + '/device/hbm'   # panel high brightness mode (panel driver), what stock captures with
 HAL = ['chroot', ROOT, '/fp-hal']
 HAL_ENV = dict(os.environ, LD_PRELOAD='libgts7xlprop.so',
                LD_LIBRARY_PATH='/vendor/lib64:/vndk:/system/lib64')
@@ -327,6 +328,10 @@ class Bridge:
             open(BL + '/brightness', 'w').write(open(BL + '/max_brightness').read().strip())
         except OSError:
             pass
+        try:
+            open(HBM, 'w').write('1')
+        except OSError:
+            pass
         # One panel frame for the brightness to take, then let the HAL capture
         time.sleep(0.02 if self.sync else 0.1)
         if self.finger:
@@ -337,6 +342,10 @@ class Bridge:
         self.hal_cmd('req 22 1', wait=False)
         # Backlight down first (it takes effect at the next panel frame), mask off
         # right behind it: the other order flashes, a longer gap feels sluggish
+        try:
+            open(HBM, 'w').write('0')
+        except OSError:
+            pass
         if self.saved_bl is not None:
             try:
                 open(BL + '/brightness', 'w').write(self.saved_bl)
