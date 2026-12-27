@@ -83,7 +83,7 @@ systemctl mask alsa-restore alsa-state
 # /etc/resolv.conf points at systemd-resolved, and NetworkManager feeds it
 systemctl enable systemd-resolved
 systemctl enable NetworkManager "$DM" bluetooth systemd-timesyncd \
-  gts7xl-firstboot gts7xl-hw gts7xl-bt-addr gts7xl-charge-control gts7xl-charge-log gts7xl-early-log gts7xl-webcam gts7xl-gnss gts7xl-power gts7xl-cover-touch gts7xl-rtc-offset gts7xl-rtc-offset-save.path tuned tuned-ppd \
+  gts7xl-firstboot gts7xl-hw gts7xl-bt-addr gts7xl-charge-control gts7xl-charge-log gts7xl-early-log gts7xl-webcam gts7xl-gnss gts7xl-power gts7xl-cover-touch gts7xl-rtc-offset gts7xl-rtc-offset-save.path gts7xl-fp-extract tuned tuned-ppd \
   $([ -e /etc/systemd/system/gts7xl-sensord-setup.service ] && echo gts7xl-sensord-setup)
 systemctl --global enable gts7xl-audio-sleep
 systemctl enable gts7xl-wifi-roam
@@ -105,7 +105,8 @@ fi
 # gts7xl-device pulls in everything the tablet needs from the [gts7xl] repo and keeps it
 # updated with pacman -Syu: Galaxy Companion (S Pen, cover keys, haptics), the fingerprint
 # stack (libfprint/fprintd with the gts7xl driver, TA service, GNOME and KDE sensor spot);
-# Samsung's fingerprint HAL comes later from the tablet's own firmware (gts7xl-stock-blobs)
+# Samsung's fingerprint HAL comes at first boot from the tablet's own super (gts7xl-fp-extract.service),
+# or from Galaxy Companion's stock firmware download (gts7xl-stock-blobs)
 GTS7XL_NO_BOOT_WRITE=1 pacman -S --noconfirm --needed gts7xl-device
 for k in /usr/lib/modules/*/; do depmod -a "$(basename "$k")"; done
 # Snapshots on btrfs: one before and after each pacman run (snap-pac), the last

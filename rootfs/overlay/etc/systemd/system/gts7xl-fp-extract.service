@@ -1,0 +1,18 @@
+[Unit]
+Description=Fingerprint: build Samsung's HAL root from this tablet's firmware (once)
+# Done, or Samsung's HAL is not on this tablet: then Galaxy Companion's Stock
+# firmware page downloads it and gts7xl-stock-blobs runs the extract again
+ConditionPathExists=!/var/lib/gts7xl-fp/root/fp-hal
+ConditionPathExists=!/var/lib/gts7xl-fp.unavailable
+ConditionPathExists=/usr/lib/gts7xl-fp/fp-hal
+After=local-fs.target gts7xl-firstboot.service
+# Not Before= the fingerprint services: the extract starts them itself when done
+
+[Service]
+Type=oneshot
+# 78: the HAL is not in super (another Android there), retrying cannot help
+ExecStart=/bin/sh -c '/usr/local/sbin/gts7xl-fp-extract; r=$?; [ $r = 78 ] && touch /var/lib/gts7xl-fp.unavailable && r=0; exit $r'
+TimeoutStartSec=15min
+
+[Install]
+WantedBy=multi-user.target
