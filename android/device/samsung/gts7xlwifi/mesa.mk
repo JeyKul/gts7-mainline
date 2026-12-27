@@ -1,6 +1,6 @@
-# Mesa freedreno for the Adreno 650 (GL and Vulkan), from external/mesa
-# external/mesa's Android.mk builds everything as one package
-PRODUCT_PACKAGES += mesa3d
+# Mesa freedreno for the Adreno 650: GL from external/mesa (LineageOS's; one package),
+# Vulkan (Turnip) from AOSP's external/mesa3d, which builds it since 17 r2
+PRODUCT_PACKAGES += mesa3d vulkan.freedreno
 PRODUCT_PROPERTY_OVERRIDES += \
     ro.hardware.egl=mesa \
     ro.opengles.version=196608

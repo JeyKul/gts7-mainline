@@ -60,7 +60,8 @@ include device/linaro/dragonboard/shared/graphics/drm_hwcomposer/BoardConfig.mk
 # AOSP 17's external/mesa3d only builds the emulator drivers
 BOARD_MESA3D_USES_MESON_BUILD := true
 BOARD_MESA3D_GALLIUM_DRIVERS := freedreno
-BOARD_MESA3D_VULKAN_DRIVERS := freedreno
+# Vulkan (Turnip) from AOSP's own external/mesa3d since 17 r2; only GL from external/mesa
+BOARD_MESA3D_VULKAN_DRIVERS :=
 # freedreno needs no OpenCL compiler (mesa-clc auto), and no SPIRV-Tools
 BOARD_MESA3D_MESON_ARGS += -Dspirv-tools=disabled
 # Linaro's minigbm policy, but labeling only the vendor copy of libdrm (Treble)

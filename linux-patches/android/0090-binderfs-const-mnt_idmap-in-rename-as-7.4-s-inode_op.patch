@@ -1,0 +1,28 @@
+From 198327c9082ae466b3c04ddf3947e815960133e9 Mon Sep 17 00:00:00 2001
+From: JeyKul <77121325+JeyKul@users.noreply.github.com>
+Date: Sun, 27 Dec 2026 22:40:43 +0100
+Subject: [PATCH 90/90] binderfs: const mnt_idmap in rename, as 7.4's
+ inode_operations
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01SnjAfmLzCSJZoaKJ72cSGd
+---
+ drivers/android/binderfs.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/drivers/android/binderfs.c b/drivers/android/binderfs.c
+index 361d69f756f5..087eae6ca8ec 100644
+--- a/drivers/android/binderfs.c
++++ b/drivers/android/binderfs.c
+@@ -344,7 +344,7 @@ static inline bool is_binderfs_control_device(const struct dentry *dentry)
+ 	return info->control_dentry == dentry;
+ }
+ 
+-static int binderfs_rename(struct mnt_idmap *idmap,
++static int binderfs_rename(const struct mnt_idmap *idmap,
+ 			   struct inode *old_dir, struct dentry *old_dentry,
+ 			   struct inode *new_dir, struct dentry *new_dentry,
+ 			   unsigned int flags)
+-- 
+2.98.0
+

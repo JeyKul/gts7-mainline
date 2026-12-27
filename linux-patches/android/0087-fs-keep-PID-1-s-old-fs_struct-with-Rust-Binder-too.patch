@@ -1,0 +1,34 @@
+From f00d566768b5cab7751548c2a93c2adce104a9e6 Mon Sep 17 00:00:00 2001
+From: JeyKul <77121325+JeyKul@users.noreply.github.com>
+Date: Sun, 27 Dec 2026 22:29:46 +0100
+Subject: [PATCH 87/90] fs: keep PID 1's old fs_struct with Rust Binder too
+
+Since 7.4 the only binder driver is Rust Binder, so the Android check
+for CONFIG_ANDROID_BINDER_IPC was false and PID 1's old fs_struct went
+back to nullfs again: init's property service thread lost its root,
+every property permission check failed and ueventd could not set
+ro.cold_boot_done.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01SnjAfmLzCSJZoaKJ72cSGd
+---
+ fs/fs_struct.c | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/fs/fs_struct.c b/fs/fs_struct.c
+index 1f1202ebb3fe..83c10c56336e 100644
+--- a/fs/fs_struct.c
++++ b/fs/fs_struct.c
+@@ -201,7 +201,8 @@ static inline void validate_fs_switch(struct fs_struct *old_fs)
+ 	 * and every firmware load fails. Keep the stale state, as older
+ 	 * kernels did.
+ 	 */
+-	if (IS_ENABLED(CONFIG_ANDROID_BINDER_IPC))
++	if (IS_ENABLED(CONFIG_ANDROID_BINDER_IPC) ||
++	    IS_ENABLED(CONFIG_ANDROID_BINDER_IPC_RUST))
+ 		return;
+ 	set_fs_root(userspace_init_fs, &init_fs.root);
+ 	set_fs_pwd(userspace_init_fs, &init_fs.root);
+-- 
+2.98.0
+

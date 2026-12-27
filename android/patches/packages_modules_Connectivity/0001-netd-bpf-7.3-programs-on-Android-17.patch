@@ -1,0 +1,31 @@
+diff --git a/bpf/progs/netd.c b/bpf/progs/netd.c
+index d24548a7ab..5fe68c70a3 100644
+--- a/bpf/progs/netd.c
++++ b/bpf/progs/netd.c
+@@ -1087,7 +1087,7 @@ function long bpf_traffic_account(struct __sk_buff* skb,
+ // ----- ingress/stats -----
+ 
+ // Android 27Q2+ 7.3+ (full featured + without tcpAccECN)
+-DEFINE_NETD_BPF_PROG_RANGES(ingress, stats, 7_3, INF, 27Q2, MAXAPI)
++DEFINE_NETD_BPF_PROG_RANGES(ingress, stats, 7_3, INF, 26Q2, MAXAPI)
+ (struct __sk_buff* skb) {
+     return bpf_traffic_account(skb, INGRESS, KVER_7_3, API(27Q2));
+ }
+@@ -1558,7 +1558,7 @@ function long inet_getsockopt(struct bpf_sockopt *ctx,
+     return BPF_ALLOW;
+ }
+ 
+-DEFINE_NETD_BPF_PROG_RANGES(getsockopt, prog, 7_3, INF, 27Q2, MAXAPI)
++DEFINE_NETD_BPF_PROG_RANGES(getsockopt, prog, 7_3, INF, 26Q2, MAXAPI)
+ (struct bpf_sockopt *ctx) {
+     return inet_getsockopt(ctx, KVER_7_3, API(27Q2));
+ }
+@@ -1667,7 +1667,7 @@ function long inet_setsockopt(struct bpf_sockopt *ctx,
+     return BPF_ALLOW;
+ }
+ 
+-DEFINE_NETD_BPF_PROG_RANGES(setsockopt, prog, 7_3, INF, 27Q2, MAXAPI)
++DEFINE_NETD_BPF_PROG_RANGES(setsockopt, prog, 7_3, INF, 26Q2, MAXAPI)
+ (struct bpf_sockopt *ctx) {
+     return inet_setsockopt(ctx, KVER_7_3, API(27Q2));
+ }

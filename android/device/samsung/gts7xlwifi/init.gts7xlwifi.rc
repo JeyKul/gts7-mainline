@@ -27,6 +27,18 @@ service vendor.gts7xl-bootlog /vendor/bin/sh -c "/system/bin/dmesg -w 2>&1 | /sy
     disabled
     oneshot
 
+# Early logcat next to the kernel log, for boots that never complete (crash loops):
+# survives the emergency reset like kmsg.txt; capped, /metadata is small
+service vendor.gts7xl-earlylog /vendor/bin/sh -c "/system/bin/logcat -b main,system,crash -v time 2>&1 | /system/bin/head -c 6291456 > /metadata/gts7xl/logcat.txt"
+    user root
+    group root log
+    seclabel u:r:su:s0
+    disabled
+    oneshot
+
+on property:logd.ready=true
+    start vendor.gts7xl-earlylog
+
 # logcat once logd is up; it waits for logd on its own and is restarted if not
 # logcat on /data, rotated (2 x 8 MB)
 service vendor.gts7xl-logcat /system/bin/logcat -b all -v time -f /data/vendor/gts7xl-log/logcat.txt -r 8192 -n 2

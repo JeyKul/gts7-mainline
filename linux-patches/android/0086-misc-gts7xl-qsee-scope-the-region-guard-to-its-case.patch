@@ -1,0 +1,33 @@
+From 46b1a3f9e6a5240ef536dc5822a2ab0c5292333c Mon Sep 17 00:00:00 2001
+From: JeyKul <77121325+JeyKul@users.noreply.github.com>
+Date: Sun, 27 Dec 2026 19:34:38 +0100
+Subject: [PATCH 86/90] misc: gts7xl-qsee: scope the region guard to its case
+
+clang rejects jumping to a later case label past a guard()'s cleanup
+variable. Give the case its own block like the others.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01SnjAfmLzCSJZoaKJ72cSGd
+---
+ drivers/misc/gts7xl-qsee.c | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/misc/gts7xl-qsee.c b/drivers/misc/gts7xl-qsee.c
+index 8ab41a8b6c56..f96937ad7844 100644
+--- a/drivers/misc/gts7xl-qsee.c
++++ b/drivers/misc/gts7xl-qsee.c
+@@ -195,9 +195,10 @@ static long gts7xl_qsee_ioctl(struct file *file, unsigned int cmd, unsigned long
+ 		}
+ 		return copy_to_user(uarg, qsee_log, GTS7XL_QSEE_LOG_SIZE) ? -EFAULT : 0;
+ 	}
+-	case GTS7XL_QSEE_REGION:
++	case GTS7XL_QSEE_REGION: {
+ 		guard(mutex)(&lock);
+ 		return qcom_scm_qseecom_app_region_notify(GTS7XL_SECAPP_BASE, GTS7XL_SECAPP_SIZE);
++	}
+ 	case GTS7XL_QSEE_SHUTDOWN: {
+ 		__u32 id;
+ 
+-- 
+2.98.0
+
