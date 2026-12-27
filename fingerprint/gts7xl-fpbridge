@@ -31,6 +31,10 @@ HAL_ENV = dict(os.environ, LD_PRELOAD='libgts7xlprop.so',
 EV_ABS, EV_KEY, BTN_TOUCH, ABS_MT_TRACKING_ID = 3, 1, 0x14a, 0x39
 ABS_MT_X, ABS_MT_Y = 0x35, 0x36
 SENSOR_RAW = STATE + '/sensor-touch'   # learned raw touchscreen position of the sensor
+# Without a learned position: the sensor in the panel's native orientation (13.3 mm from
+# the charging-port edge of a 267 mm wide panel, vertically centred), as a fraction of
+# the touchscreen axes, which match the panel's pixels
+SENSOR_FRAC = (1 - 13.3 / 267, 0.5)
 EVIOCGABS = lambda a: (2 << 30) | (24 << 16) | (ord('E') << 8) | (0x40 + a)
 EVIOCGNAME = lambda n: (2 << 30) | (n << 16) | (ord('E') << 8) | 0x06
 
@@ -350,7 +354,14 @@ class Bridge:
         try:
             buf = bytearray(24)
             fcntl.ioctl(fd, EVIOCGABS(ABS_MT_X), buf)
-            self.radius = max(struct.unpack('6i', buf)[2] // 25, 1)   # ~4% of the axis
+            xmax = struct.unpack('6i', buf)[2]
+            fcntl.ioctl(fd, EVIOCGABS(ABS_MT_Y), buf)
+            ymax = struct.unpack('6i', buf)[2]
+            self.radius = max(xmax // 25, 1)   # ~4% of the axis
+            if not self.sensor_raw:
+                # Never "any touch": that lit the sensor for taps anywhere on the screen
+                self.sensor_raw = [round(xmax * SENSOR_FRAC[0]), round(ymax * SENSOR_FRAC[1])]
+                log('sensor at raw', *self.sensor_raw, '(from the panel geometry)')
         except OSError:
             self.radius = 1000
         while True:
@@ -376,7 +387,7 @@ class Bridge:
                     if not self.mode or (self.overlays and not self.passive):
                         continue
                     if down and self.sensor_raw and \
-                            max(abs(self.raw[0] - self.sensor_raw[0]), abs(self.raw[1] - self.sensor_raw[1])) > self.radius * 2:
+                            max(abs(self.raw[0] - self.sensor_raw[0]), abs(self.raw[1] - self.sensor_raw[1])) > self.radius * 1.5:
                         continue
                     if down and not self.finger:
                         threading.Thread(target=self.finger_down, daemon=True).start()
