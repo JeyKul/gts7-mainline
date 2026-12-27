@@ -40,8 +40,28 @@ See the status tables in `README.md`.
 - [x] 120Hz and 60Hz modes offered to GNOME
 - [x] Confirm 120Hz: GNOME uses 2800x1752@120 (2026-12-25)
 - [x] Screen off when idle: GNOME blanking disables the CRTC (2026-12-25)
-- [ ] Retry suspend with the native driver
+- [x] Retry suspend with the native driver (works, see Sleep)
 - [ ] Remove the unneeded link changes, then try sending the `msm` patch upstream
+
+### Sleep (real phone/tablet sleep)
+
+Goal: everything stays logically on while asleep, the SoC drops to its deepest state whenever nothing
+is busy, Wi-Fi wakes for messages, music keeps playing with the screen off.
+
+- [x] Full SoC sleep (AOSS/CX collapse, DDR self-refresh): `fw_devlink.sync_state=timeout`; gcc/gpucc and the interconnects never synced (2026-12-27)
+- [x] OLED supply (GPIO 135, octa-vdd) off with the screen, patch 0120: 139 -> 59 mA asleep (2026-12-27)
+- [x] Wi-Fi stays connected in sleep (WoWLAN), a packet to the tablet wakes it; sleep hook no longer removes PCIe (2026-12-27)
+- [ ] Remaining ~30-40 mA vs stock (15-30 mA): SD card, panel rails L10A/L16A/L4C, L14A, Wi-Fi WoW, amps without hibernate, cam_vio, micbias
+- [ ] Is QDSS-off (`{class: clock, res: qdss, val: 0}`) needed too? Retest without it; if yes, fix qcom_aoss (qdss clock lacks is_prepared)
+- [ ] Proper sync_state fixes: GMU binding / sync-state-only links, CONFIG_CRYPTO_DEV_QCE
+- [ ] Faster drain measurement (gauge QH counter instead of 2.5 mAh charge_now steps)
+- [ ] Quick re-sleep after a Wi-Fi wake with the screen off (Android-style autosleep for Linux)
+- [ ] Background work holds the tablet awake while it runs: downloads (Firefox has no inhibitor), copies, music; sleep right after
+- [ ] Sensors keep running across suspend without sensor_process crashing (drop the sensord stop in the hook)
+- [ ] Music keeps playing in suspend: ADSP plays from a big buffer while the CPUs sleep (drop the audio pause)
+- [ ] Amps: hibernate wake fails (-ENOMSG/-110), fix so they can sleep
+- [ ] Samsung Wi-Fi firmware crashes on PCIe remove (MHI RDDM): never ship it while anything removes the port
+- [ ] Low priority: timezone from GPS position (KDE has no automatic timezone)
 
 ## Open bugs
 
