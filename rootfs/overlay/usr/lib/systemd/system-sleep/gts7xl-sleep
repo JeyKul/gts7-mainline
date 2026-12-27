@@ -1,8 +1,10 @@
 #!/bin/sh
-# Deeper sleep for the Tab S7+.
-#  - Wi-Fi: with a device behind it the PCIe controller keeps its clocks (and
-#    the CXO) on through suspend. Removing the root port lets it power down;
-#    a rescan after wake brings Wi-Fi back and NetworkManager reconnects.
+# Sleep for the Tab S7+.
+#  - Wi-Fi stays connected: the firmware goes into WoWLAN and wakes the
+#    tablet for packets addressed to it (mail, messages), a disconnect, or a
+#    failed GTK rekey. The SoC still reaches CX collapse / DDR self-refresh
+#    with the link up. (The old hook removed the PCIe root port; with
+#    Samsung's Wi-Fi firmware that crashes the chip and hangs the SoC.)
 #  - Sensors: the DSP streams wake the CPU many times a second.
 #    The file service goes too: the SLPI calls it during suspend, and with
 #    the server frozen sensor_process crashes and restarts on wake.
@@ -15,13 +17,17 @@ pre/*)
 		systemctl -q is-active "$s" && echo "$s"
 	done > $STATE/sensors
 	[ -s $STATE/sensors ] && systemctl stop $(cat $STATE/sensors)
-	if [ -e /sys/bus/pci/devices/0000:00:00.0/remove ]; then
-		echo 1 > /sys/bus/pci/devices/0000:00:00.0/remove && touch $STATE/pci
-	fi
+	for phy in /sys/class/ieee80211/*; do
+		[ -e "$phy" ] || continue
+		set --
+		for net in "$phy"/device/net/*; do
+			[ -e "$net/address" ] && set -- "$@" "$(cat "$net/address")"
+		done
+		iw phy "${phy##*/}" wowlan enable disconnect magic-packet gtk-rekey-failure \
+			${1:+patterns "$@"} 2>/dev/null
+	done
 	;;
 post/*)
-	[ -e $STATE/pci ] && echo 1 > /sys/bus/pci/rescan
-	rm -f $STATE/pci
 	[ -s $STATE/sensors ] && systemctl start --no-block $(cat $STATE/sensors)
 	rm -f $STATE/sensors
 	;;
