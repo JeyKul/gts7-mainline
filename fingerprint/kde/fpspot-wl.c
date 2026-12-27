@@ -35,6 +35,8 @@
 #include <wayland-client.h>
 #include "wlr-layer-shell-unstable-v1-client-protocol.h"
 #include "kde-lockscreen-overlay-v1-client-protocol.h"
+#include "viewporter-client-protocol.h"
+#include "fractional-scale-v1-client-protocol.h"
 
 #define EVENTS "/run/gts7xl-fp/events.sock"
 #define BL "/sys/class/backlight/ae94000.dsi.0/"
@@ -54,6 +56,14 @@ static struct wl_compositor *comp;
 static struct wl_shm *shm;
 static struct zwlr_layer_shell_v1 *layer_shell;
 static struct kde_lockscreen_overlay_v1 *lock_overlay;
+static struct wp_viewporter *viewporter;
+static struct wp_fractional_scale_manager_v1 *fscale_mgr;
+static struct wp_viewport *viewport;
+static struct wp_fractional_scale_v1 *fscale;
+/* Render at the output's real pixels: with KDE's 2.15 scale a logical-size
+ * buffer is upscaled and every edge goes soft */
+static double scale = 1;
+static int bw, bh;			/* buffer size, output pixels */
 
 static struct wl_surface *surf;
 static struct zwlr_layer_surface_v1 *lsurf;
@@ -115,7 +125,7 @@ static void place(void)
 	case 8: x = SENSOR_Y; y = PANEL_W - SENSOR_X; break;		/* port at the top */
 	default: x = SENSOR_X; y = SENSOR_Y;
 	}
-	k = (width > height ? width : height) / PANEL_W;		/* surface px per panel px */
+	k = (bw > bh ? bw : bh) / PANEL_W;			/* buffer px per panel px */
 	sx = x * k;
 	sy = y * k;
 	sd = SENSOR_D * k;
@@ -170,6 +180,25 @@ static uint32_t icon_at(double u, double v)
 	return out;
 }
 
+/* The icon over one output pixel (u, v: its centre, du: its width, in icon units
+ * 0..1): 4x4 bilinear samples, so thin lines stay smooth when scaled down */
+static uint32_t icon_px(double u, double v, double du)
+{
+	double acc[4] = { 0 };
+	uint32_t out = 0;
+
+	for (int j = 0; j < 4; j++)
+		for (int i = 0; i < 4; i++) {
+			uint32_t c = icon_at(u + du * ((i + 0.5) / 4 - 0.5), v + du * ((j + 0.5) / 4 - 0.5));
+
+			for (int k = 0; k < 4; k++)
+				acc[k] += (c >> (8 * k)) & 0xff;
+		}
+	for (int k = 0; k < 4; k++)
+		out |= (uint32_t)lround(acc[k] / 16) << (8 * k);
+	return out;
+}
+
 static int read_int(const char *path)
 {
 	FILE *f = fopen(path, "r");
@@ -208,7 +237,7 @@ static void free_buffers(void)
 
 static struct wl_buffer *render(int is_lit, int level)
 {
-	int stride = width * 4, size = stride * height, fd;
+	int stride = bw * 4, size = stride * bh, fd;
 	uint32_t *px;
 	struct wl_shm_pool *pool;
 	struct wl_buffer *b;
@@ -230,15 +259,15 @@ static struct wl_buffer *render(int is_lit, int level)
 		uint32_t dark = mask_alpha(level) << 24;
 		int x0 = (int)(sx - r) - 1, x1 = (int)(sx + r) + 2;
 
-		for (int y = 0; y < height; y++) {
-			uint32_t *row = px + (size_t)y * width;
+		for (int y = 0; y < bh; y++) {
+			uint32_t *row = px + (size_t)y * bw;
 			double dy = y + 0.5 - sy;
 
-			for (int x = 0; x < width; x++)
+			for (int x = 0; x < bw; x++)
 				row[x] = dark;
 			if (fabs(dy) > r)
 				continue;
-			for (int x = x0 < 0 ? 0 : x0; x < x1 && x < width; x++)
+			for (int x = x0 < 0 ? 0 : x0; x < x1 && x < bw; x++)
 				if (hypot(x + 0.5 - sx, dy) <= r)
 					row[x] = 0xffffffff;
 		}
@@ -248,20 +277,20 @@ static struct wl_buffer *render(int is_lit, int level)
 		int x0 = (int)(sx - R) - 1, x1 = (int)(sx + R) + 2, y0 = (int)(sy - R) - 1, y1 = (int)(sy + R) + 2;
 
 		memset(px, 0, size);
-		for (int y = y0 < 0 ? 0 : y0; y < y1 && y < height; y++)
-			for (int x = x0 < 0 ? 0 : x0; x < x1 && x < width; x++) {
+		for (int y = y0 < 0 ? 0 : y0; y < y1 && y < bh; y++)
+			for (int x = x0 < 0 ? 0 : x0; x < x1 && x < bw; x++) {
 				double dx = x + 0.5 - sx, dy = y + 0.5 - sy, d = hypot(dx, dy);
 				uint32_t back = d <= R ? 0x59u << 24 : 0, fg = 0;
 				double u = dx / side + 0.5, v = dy / side + 0.5;
 
 				if (u >= 0 && v >= 0 && u < 1 && v < 1)
-					fg = icon_at(u, v);
+					fg = icon_px(u, v, 1.0 / side);
 				if (fg || back) {
 					/* fg over back, premultiplied */
 					uint32_t fa = fg >> 24, ba = back >> 24;
 					uint32_t a = fa + ba * (255 - fa) / 255;
 
-					px[y * width + x] = (a << 24) | (fg & 0xffffff);
+					px[(size_t)y * bw + x] = (a << 24) | (fg & 0xffffff);
 				}
 			}
 	} else {
@@ -272,13 +301,13 @@ static struct wl_buffer *render(int is_lit, int level)
 			for (int x = x0; x < x0 + 2 * h; x++) {
 				int edge = x < x0 + bw || x >= x0 + 2 * h - bw || y < y0 + bw || y >= y0 + 2 * h - bw;
 
-				if (x >= 0 && y >= 0 && x < width && y < height)
-					px[y * width + x] = edge ? 0xd9d9d9d9 : 0x1a1a1a1a;
+				if (x >= 0 && y >= 0 && x < bw && y < bh)
+					px[(size_t)y * bw + x] = edge ? 0xd9d9d9d9 : 0x1a1a1a1a;
 			}
 	}
 	munmap(px, size);
 	pool = wl_shm_create_pool(shm, fd, size);
-	b = wl_shm_pool_create_buffer(pool, 0, width, height, stride, WL_SHM_FORMAT_ARGB8888);
+	b = wl_shm_pool_create_buffer(pool, 0, bw, bh, stride, WL_SHM_FORMAT_ARGB8888);
 	wl_shm_pool_destroy(pool);
 	close(fd);
 	return b;
@@ -297,7 +326,7 @@ static void draw(void)
 {
 	struct wl_region *in;
 
-	if (!lsurf || width <= 0 || height <= 0)
+	if (!lsurf || bw <= 0 || bh <= 0)
 		return;
 	if (!b_idle)
 		b_idle = render(0, -1);
@@ -321,15 +350,17 @@ static void draw(void)
 	if (lit) {
 		wl_region_add(in, 0, 0, width, height);
 	} else {
-		int r = (int)(sd * 1.6);
+		int r = (int)(sd * 1.6 / scale);
 
-		wl_region_add(in, (int)sx - r, (int)sy - r, 2 * r, 2 * r);
+		wl_region_add(in, (int)(sx / scale) - r, (int)(sy / scale) - r, 2 * r, 2 * r);
 	}
 	wl_surface_set_input_region(surf, in);
 	wl_region_destroy(in);
 
 	wl_surface_attach(surf, buf, 0, 0);
-	wl_surface_damage_buffer(surf, 0, 0, width, height);
+	if (viewport)
+		wp_viewport_set_destination(viewport, width, height);
+	wl_surface_damage_buffer(surf, 0, 0, bw, bh);
 	if (lit)
 		wl_callback_add_listener(wl_surface_frame(surf), &frame_listener, NULL);
 	wl_surface_commit(surf);
@@ -340,7 +371,7 @@ static void prepare(void)
 {
 	int level = read_int(BL "brightness");
 
-	if (!lsurf || width <= 0 || height <= 0)
+	if (!lsurf || bw <= 0 || bh <= 0)
 		return;
 	if (!b_idle)
 		b_idle = render(0, -1);
@@ -352,14 +383,23 @@ static void prepare(void)
 	}
 }
 
+static void resize(void)
+{
+	double k = viewport ? scale : 1;
+
+	free_buffers();
+	bw = (int)lround(width * k);
+	bh = (int)lround(height * k);
+	place();
+}
+
 static void ls_configure(void *data, struct zwlr_layer_surface_v1 *ls, uint32_t serial, uint32_t w, uint32_t h)
 {
 	zwlr_layer_surface_v1_ack_configure(ls, serial);
 	if ((int)w != width || (int)h != height || !buf) {
-		free_buffers();
 		width = w;
 		height = h;
-		place();
+		resize();
 	}
 	draw();
 	prepare();
@@ -377,6 +417,20 @@ static const struct zwlr_layer_surface_v1_listener ls_listener = {
 	.closed = ls_closed,
 };
 
+static void preferred_scale(void *data, struct wp_fractional_scale_v1 *f, uint32_t s120)
+{
+	if (s120 / 120.0 == scale)
+		return;
+	scale = s120 / 120.0;
+	if (width > 0) {
+		resize();
+		draw();
+		prepare();
+	}
+}
+
+static const struct wp_fractional_scale_v1_listener fscale_listener = { .preferred_scale = preferred_scale };
+
 static void map(void)
 {
 	if (lsurf)
@@ -389,6 +443,11 @@ static void map(void)
 	if (lock_overlay)
 		kde_lockscreen_overlay_v1_allow(lock_overlay, surf);
 	zwlr_layer_surface_v1_add_listener(lsurf, &ls_listener, NULL);
+	if (viewporter && fscale_mgr) {
+		viewport = wp_viewporter_get_viewport(viewporter, surf);
+		fscale = wp_fractional_scale_manager_v1_get_fractional_scale(fscale_mgr, surf);
+		wp_fractional_scale_v1_add_listener(fscale, &fscale_listener, NULL);
+	}
 	zwlr_layer_surface_v1_set_anchor(lsurf, ZWLR_LAYER_SURFACE_V1_ANCHOR_TOP | ZWLR_LAYER_SURFACE_V1_ANCHOR_BOTTOM |
 					 ZWLR_LAYER_SURFACE_V1_ANCHOR_LEFT | ZWLR_LAYER_SURFACE_V1_ANCHOR_RIGHT);
 	zwlr_layer_surface_v1_set_exclusive_zone(lsurf, -1);
@@ -400,6 +459,12 @@ static void map(void)
 
 static void unmap(void)
 {
+	if (fscale)
+		wp_fractional_scale_v1_destroy(fscale);
+	if (viewport)
+		wp_viewport_destroy(viewport);
+	fscale = NULL;
+	viewport = NULL;
 	if (lsurf)
 		zwlr_layer_surface_v1_destroy(lsurf);
 	if (surf)
@@ -417,8 +482,7 @@ static void event(const char *l)
 		lit = 0;
 		map();
 		if (width) {
-			free_buffers();
-			place();
+			resize();
 			draw();
 			prepare();
 		}
@@ -479,6 +543,10 @@ static void reg_global(void *data, struct wl_registry *r, uint32_t name, const c
 		shm = wl_registry_bind(r, name, &wl_shm_interface, 1);
 	else if (!strcmp(iface, zwlr_layer_shell_v1_interface.name))
 		layer_shell = wl_registry_bind(r, name, &zwlr_layer_shell_v1_interface, ver < 4 ? ver : 4);
+	else if (!strcmp(iface, wp_viewporter_interface.name))
+		viewporter = wl_registry_bind(r, name, &wp_viewporter_interface, 1);
+	else if (!strcmp(iface, wp_fractional_scale_manager_v1_interface.name))
+		fscale_mgr = wl_registry_bind(r, name, &wp_fractional_scale_manager_v1_interface, 1);
 	else if (!strcmp(iface, kde_lockscreen_overlay_v1_interface.name))
 		lock_overlay = wl_registry_bind(r, name, &kde_lockscreen_overlay_v1_interface, 1);
 }

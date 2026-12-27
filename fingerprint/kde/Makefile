@@ -1,7 +1,7 @@
 # Cross-build: make CC=aarch64-linux-gnu-gcc SYSROOT=../../../arch/sysroot
 CC ?= cc
 SYSROOT ?=
-PROTO = wlr-layer-shell-unstable-v1 kde-lockscreen-overlay-v1
+PROTO = wlr-layer-shell-unstable-v1 kde-lockscreen-overlay-v1 viewporter fractional-scale-v1
 XDG_SHELL ?= /usr/share/wayland-protocols/stable/xdg-shell/xdg-shell.xml
 GEN = $(PROTO:%=%-client-protocol.h) $(PROTO:%=%-protocol.c) xdg-shell-protocol.c xdg-shell-client-protocol.h
 CFLAGS += -O2 -Wall -I. $(if $(SYSROOT),--sysroot=$(SYSROOT) -idirafter $(SYSROOT)/usr/include)
