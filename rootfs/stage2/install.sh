@@ -97,7 +97,7 @@ pct 42
 step "Adding tablet support"
 # The project's firmware archive, while there is a network. First boot falls back to
 # the tablet's own partitions for anything that isn't here.
-FW=https://github.com/JeyKul/gts7xl-mainline/releases/download/Installer/tabs7p.tar
+FW=https://github.com/JeyKul/gts7-mainline/releases/download/Installer/tabs7p.tar
 FWSUM=a23600ef20e314ecceef0bc605bffedcea07658bb09f6044f0b6a3c8e3047267
 rm -f /tmp/fw.tar
 if get /tmp/fw.tar "$FW" && [ "$(sha256sum /tmp/fw.tar | cut -d' ' -f1)" = "$FWSUM" ]; then
@@ -136,7 +136,7 @@ case "$K" in
 *) KV= ;;
 esac
 if [ -n "$KV" ] && curl -fsSL -o $A/tmp/linux-gts7xl.pkg.tar.gz \
-	"https://github.com/JeyKul/gts7xl-mainline/releases/download/modules/linux-gts7xl-$KV-aarch64.pkg.tar.gz"; then
+	"https://github.com/JeyKul/gts7-mainline/releases/download/modules/linux-gts7xl-$KV-aarch64.pkg.tar.gz"; then
 	echo "kernel package linux-gts7xl $KV"
 else
 	rm -f $A/tmp/linux-gts7xl.pkg.tar.gz

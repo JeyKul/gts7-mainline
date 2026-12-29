@@ -38,7 +38,7 @@ def md_inline(text):
     return t.replace("**", "")
 
 
-REPO = "https://github.com/JeyKul/gts7xl-mainline"
+REPO = "https://github.com/JeyKul/gts7-mainline"
 
 
 def main():

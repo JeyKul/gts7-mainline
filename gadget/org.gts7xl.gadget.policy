@@ -2,7 +2,7 @@
 <!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
  "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
 <policyconfig>
-  <vendor>gts7xl-mainline</vendor>
+  <vendor>gts7-mainline</vendor>
   <action id="org.gts7xl.gadget.configure">
     <description>Choose what the tablet is to a computer over USB</description>
     <message>Changing the tablet's USB functions</message>

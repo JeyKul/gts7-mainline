@@ -19,8 +19,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 LIST = os.path.join(HERE, "..", "modules-repo", "packages.txt")
 REPO = "gts7xl"
 ARCH = "aarch64"
-PACKAGER = "gts7xl-mainline"
-URL = "https://github.com/JeyKul/gts7xl-mainline"
+PACKAGER = "gts7-mainline"
+URL = "https://github.com/JeyKul/gts7-mainline"
 
 
 def add(tar, name, data, mode=0o644):

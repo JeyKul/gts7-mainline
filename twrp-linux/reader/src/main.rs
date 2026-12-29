@@ -151,11 +151,11 @@ fn start_page() -> String {
         None,
         "<h1>Reader</h1>\
          <p>Pages open in a simple reader view that this browser can show. Files are saved to the Download folder.</p>\
-         <form action=\"/r\" method=get><p><input type=text name=u placeholder=\"Address, e.g. github.com/JeyKul/gts7xl-mainline\"> <input type=submit value=Open></p></form>\
+         <form action=\"/r\" method=get><p><input type=text name=u placeholder=\"Address, e.g. github.com/JeyKul/gts7-mainline\"> <input type=submit value=Open></p></form>\
          <form action=\"/f\" method=get><input type=hidden name=__u value=\"https://html.duckduckgo.com/html/\"><p><input type=search name=q placeholder=\"Search the web\"> <input type=submit value=Search></p></form>\
          <h2>Links</h2><ul>\
-         <li><a href=\"/r?u=https%3A%2F%2Fgithub.com%2FJeyKul%2Fgts7xl-mainline%2Freleases\">Tab S7+ mainline Linux: releases</a></li>\
-         <li><a href=\"/r?u=https%3A%2F%2Fgithub.com%2FJeyKul%2Fgts7xl-mainline\">Tab S7+ mainline Linux: project</a></li>\
+         <li><a href=\"/r?u=https%3A%2F%2Fgithub.com%2FJeyKul%2Fgts7-mainline%2Freleases\">Tab S7+ mainline Linux: releases</a></li>\
+         <li><a href=\"/r?u=https%3A%2F%2Fgithub.com%2FJeyKul%2Fgts7-mainline\">Tab S7+ mainline Linux: project</a></li>\
          <li><a href=\"/r?u=https%3A%2F%2Ftwrp.me%2Fsamsung%2Fsamsunggalaxytabs7plus.html\">TWRP for the Tab S7+</a></li>\
          <li><a href=\"/r?u=https%3A%2F%2Fgithub.com%2Ftopjohnwu%2FMagisk%2Freleases\">Magisk releases</a></li>\
          </ul><p>XDA, Google Drive and MEGA need JavaScript and don't open here.</p>",

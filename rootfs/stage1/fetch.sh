@@ -9,7 +9,7 @@ rm -f /tmp/fetch.err
 read -r SUM < /stage2.sha256 || { err "no installer hash in this boot image"; exit 1; }
 URL=; [ -r /stage2.url ] && read -r URL < /stage2.url
 MANIFESTS=$(cat /stage2.manifest 2>/dev/null)
-[ -n "$MANIFESTS" ] || MANIFESTS="https://raw.githubusercontent.com/JeyKul/gts7xl-mainline/main/installer.json https://github.com/JeyKul/gts7xl-mainline/releases/download/Installer/installer.json"
+[ -n "$MANIFESTS" ] || MANIFESTS="https://raw.githubusercontent.com/JeyKul/gts7-mainline/main/installer.json https://github.com/JeyKul/gts7-mainline/releases/download/Installer/installer.json"
 
 # HTTPS needs a real clock, and this tablet starts in 1970. Never earlier than this
 # image was built, which is enough for certificates; NTP then makes it exact.

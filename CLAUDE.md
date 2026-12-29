@@ -1,4 +1,4 @@
-# CLAUDE.md: gts7xl-mainline
+# CLAUDE.md: gts7-mainline
 
 Galaxy Tab S7+ Wi-Fi (SM-T970, SM8250) on mainline Linux + Arch Linux ARM. The tablet is on ADB/USB serial.
 

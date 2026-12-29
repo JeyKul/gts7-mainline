@@ -10,7 +10,7 @@
  * The device appears when FP_GTS7XL_BRIDGE names the bridge's socket in the
  * environment of the process using libfprint (fprintd), like the virtual drivers.
  *
- * Copyright (C) 2026 The gts7xl-mainline contributors
+ * Copyright (C) 2026 The gts7-mainline contributors
  *
  * This library is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Lesser General Public
