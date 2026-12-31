@@ -1853,8 +1853,7 @@ CONFIG_HID_MAGICMOUSE=m
 CONFIG_SSC_LIGHT_BRIDGE=m
 CONFIG_SSC_MOTION_BRIDGE=m
 # Waydroid: binder through binderfs, PSI for Android's lmkd, NAT for its network
-# v7.4 dropped the C binder; ANDROID_BINDER_IPC_RUST needs CONFIG_RUST and a
-# Rust toolchain in the build, so Waydroid has no binder until then
+# v7.4 dropped the C binder driver; linux-patches/0123 to 0125 bring it back
 CONFIG_ANDROID_BINDER_IPC=y
 CONFIG_ANDROID_BINDERFS=y
 CONFIG_ANDROID_BINDER_DEVICES=""

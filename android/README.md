@@ -85,7 +85,7 @@ ARCH=arm64 LLVM=1 make O=build-android -j$(nproc) Image modules qcom/sm8250-sams
 ```
 
 The Android kernel builds with LLVM (clang, lld); it carries the C Binder driver
-(linux-patches/android, reverted from upstream's 7.4 removal) like Google's
+(linux-patches/0123 to 0125 revert upstream's 7.4 removal) like Google's
 android-mainline.
 
 `prepare-kernel.sh` fills `device/samsung/gts7xlwifi/prebuilt/`: the kernel with its DTB
