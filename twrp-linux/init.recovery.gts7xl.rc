@@ -59,6 +59,9 @@ service keymaster-sb-4-0 /system/bin/true
 service gatekeeper-1-0-qti /system/bin/true
     override
     disabled
+service gatekeeper-1-0 /system/bin/true
+    override
+    disabled
 service spdaemon /system/bin/true
     override
     disabled

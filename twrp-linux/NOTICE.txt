@@ -1,0 +1,28 @@
+TWRP for the Galaxy Tab S7+ Wi-Fi (SM-T970, gts7xlwifi), @VERSION@
+From https://github.com/JeyKul/gts7-mainline (tools/build-twrp.sh, twrp-linux/)
+
+What is inside and where the source is:
+
+- TWRP 3.7.1_12-0 ramdisk (TeamWin Recovery Project: GPL-3.0; the AOSP parts
+  Apache-2.0). Source: https://github.com/TeamWin (twrp-12.1 minimal manifest) and the
+  device tree https://github.com/JeyKul/android_device_samsung_gts7lwifi-twrp
+  (branch android-12.1, Apache-2.0), which started from ata-kaner's Galaxy S20 FE
+  (r8q) TWRP tree. Built by JeyKul on 2024-09-03. The Qualcomm/Samsung decryption
+  blobs (qseecomd, keymaster, gatekeeper, vendor/lib64) are removed: they can't run
+  on this kernel.
+- Linux kernel @KERNEL@, GPL-2.0.
+  Source: Linux from https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git
+  with the patches in linux-patches/ and linux-patches/android/ of the repository
+  above; config: android/kernel/gts7xl-android_defconfig + twrp-linux/mainline/kernel-config.sh.
+  The device tree (sm8250-samsung-gts7xlwifi.dtb) is built from the same source.
+- Alpine Linux v3.22 packages (cryptsetup, btrfs-progs, wpa_supplicant, iw, busybox,
+  musl and their libraries), each under its own license (GPL-2.0, BSD, ISC, MIT,
+  Apache-2.0). Source: https://gitlab.alpinelinux.org/alpine/aports
+- NetSurf (GPL-2.0, https://www.netsurf-browser.org), built by twrp-linux/netsurf/.
+- linux-firmware: ath11k QCA6390 Wi-Fi and Adreno 650 microcode, redistributable under
+  their licenses (LICENSE.QualcommAtheros_ath10k, LICENSE.qcom). Source:
+  https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git
+- This project's scripts and tools in twrp-linux/ (MIT).
+
+No firmware from Samsung's stock images is included. The GPU zap shader is read from
+the tablet's own apnhlos partition at runtime.

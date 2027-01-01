@@ -122,9 +122,35 @@ apnhlos, efs, sec_efs, persist and super (only if super still has the stock file
 boot, dtbo, param, userdata (Odin with the stock firmware puts them all back)
 The Android port also writes super.
 
+## Getting TWRP
+
+This project has its own TWRP: TWRP 3.7.1 running on this project's mainline kernel. Get `twrp-gts7xlwifi-<version>.tar.md5` (for odin4 or Odin) or `twrp-gts7xlwifi-<version>.img` (for Heimdall) from [Releases](https://github.com/JeyKul/gts7-mainline/releases), and check it against `SHA256SUMS`. Besides the usual TWRP it opens the Linux install (LUKS2 + btrfs, Advanced > Open Linux data), has Wi-Fi, and clears the `param` flag by itself, so leaving TWRP boots the system instead of TWRP again.
+
+Limits: it can't decrypt One UI's or Android's encrypted data (mainline has no Samsung/Qualcomm keystore), so coming from stock you have to Format Data. Tested on one tablet (SM-T970). No OrangeFox build for gts7xlwifi is known. Built once on a PC with `tools/build-twrp.sh`, not by CI; licenses and sources are in the release's `NOTICE.txt`.
+
+1. **Unlock the bootloader.** Settings > Developer options > OEM unlocking. Power off, hold Vol Up + Vol Down and plug in USB, then long-press Vol Up to unlock. This wipes the tablet and trips Knox for good (Samsung Pay, Secure Folder and some Samsung apps stop working, even after going back to stock). Boot once, connect to the internet, and check that OEM unlocking is still shown in Developer options.
+2. **vbmeta.** Stock One UI checks `recovery` against Samsung's `vbmeta`, so any custom recovery ends in download mode with `recovery: Error verifying vbmeta image`. Flash a `vbmeta` with verification disabled in the same session as TWRP. You can make one yourself from AOSP's `avbtool` (no Samsung files involved):
+
+       avbtool make_vbmeta_image --flags 2 --padding_size 4096 --output vbmeta.img
+       tar -H ustar -cf vbmeta-disabled.tar vbmeta.img
+
+   Skip this if your tablet already runs a custom recovery. This project's TWRP and zips never write `vbmeta`.
+3. **Flash from download mode** (power off, hold Vol Up + Vol Down, plug in USB, press Vol Up). Don't let it reboot by itself afterwards. With odin4, Samsung's Odin for Linux (reboots only with `--reboot`):
+
+       odin4 -l
+       odin4 -a twrp-gts7xlwifi-<version>.tar.md5 -u vbmeta-disabled.tar
+
+   Or with Heimdall (a recent build, such as Grimler's fork):
+
+       heimdall flash --RECOVERY twrp-gts7xlwifi-<version>.img --VBMETA vbmeta.img --no-reboot
+
+   On Windows: Odin, TWRP in AP, `vbmeta-disabled.tar` in USERDATA, Auto Reboot off.
+4. **Go straight from download mode to TWRP.** Hold Vol Down + Power until the screen goes black, then at once switch to Power + Vol Up and hold until TWRP shows (keyboard cover off). If One UI boots first, it puts the stock recovery back: flash again.
+5. **In TWRP:** Wipe > Format Data, type `yes`, then Reboot > Recovery. Now install Linux (below) or Android ([android/README.md](android/README.md)).
+
 ## Installing
 
-Download the newest release (not a prerelease) from [Releases](https://github.com/JeyKul/gts7-mainline/releases). Every CI build is also published as a prerelease named `installer-<run>`, for testing. Requires an unlocked bootloader and TWRP. This erases all data on the tablet. The 1.0 installer was tested end to end on an SM-T970 (2026-12-27).
+Download the newest release (not a prerelease) from [Releases](https://github.com/JeyKul/gts7-mainline/releases). Every CI build is also published as a prerelease named `installer-<run>`, for testing. Requires an unlocked bootloader and TWRP ([Getting TWRP](#getting-twrp)). This erases all data on the tablet. The 1.0 installer was tested end to end on an SM-T970 (2026-12-27).
 
 1. Back up your files, then in TWRP: Wipe, Format Data (type `yes`), then reboot to recovery.
 2. Flash `gts7xlwifi-arch-twrp.zip`, or write `gts7xlwifi-boot.img` to `boot`. With the image alone, zero `boot` first, blank the first 4KB of `dtbo` and clear byte 0 of `param`; the zip does this for you. The zip stops if Android is still on data, so nothing is lost by accident.

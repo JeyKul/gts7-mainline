@@ -1,6 +1,8 @@
 #!/bin/bash
 # Build a TWRP recovery image that can open the Linux install (LUKS2 + btrfs).
-# Usage: [AVB_KEY=testkey_rsa4096.pem] [MAINLINE_DTB=board.dtb] build.sh <stock TWRP recovery.img> <Image.gz> <stage 1 Alpine root> <out.img>
+# Usage: [AVB_KEY=testkey_rsa4096.pem] [MAINLINE_DTB=board.dtb] [STRIP_BLOBS=1] build.sh <stock TWRP recovery.img> <Image.gz> <stage 1 Alpine root> <out.img>
+# STRIP_BLOBS=1 (mainline only): drop the Qualcomm/Samsung decryption blobs from TWRP's
+# ramdisk. They need QSEECOM, which mainline doesn't have, so they never run there.
 # Keeps TWRP's ramdisk and appends a second cpio with cryptsetup, btrfs (Alpine,
 # musl libraries included) and linux-data.
 # Without MAINLINE_DTB: a 4.19 kernel with btrfs, TWRP's dtb and recovery dtbo kept.
@@ -58,9 +60,35 @@ install -m755 "$HERE"/system/bin/* "$O/system/bin/"
 if [ -n "${MAINLINE_DTB:-}" ]; then
 	# The USB data switch, set the same way stage 1 does it
 	install -m755 "${USBROUTE:-$HERE/../../initramfs/bin/usbroute}" "$O/system/bin/usbroute"
+	if [ "${STRIP_BLOBS:-0}" = 1 ]; then
+		# Rewrite TWRP's cpio without them (an appended cpio can add files, not remove them)
+		gzip -dc "$T/ramdisk" > "$T/rd.cpio"
+		python3 -I - "$T/rd.cpio" "$T/rd-strip.cpio" <<'PY'
+import sys
+BLOBS=('system/bin/qseecomd','system/bin/spdaemon','system/bin/sec_nvm',
+ 'system/bin/android.hardware.keymaster@4.0-service','system/bin/android.hardware.keymaster@4.0-strongbox-service-qti',
+ 'system/bin/android.hardware.gatekeeper@1.0-service','system/bin/android.hardware.gatekeeper@1.0-service-qti')
+d=open(sys.argv[1],'rb').read(); out=bytearray(); i=0; n=0
+pad=lambda x:(x+3)&~3
+while True:
+    assert d[i:i+6]==b'070701', 'not a newc cpio'
+    fs=int(d[i+54:i+62],16); ns=int(d[i+94:i+102],16)
+    name=d[i+110:i+110+ns-1].decode()
+    end=pad(pad(i+110+ns)+fs)
+    if name.startswith('vendor/lib64/') or name in BLOBS: n+=1
+    else: out+=d[i:end]
+    i=end
+    if name=='TRAILER!!!': break
+open(sys.argv[2],'wb').write(out); print('stripped %d blob files'%n)
+PY
+		gzip -9 < "$T/rd-strip.cpio" > "$T/ramdisk"
+	fi
 	# Recovery init only reads init.recovery.<hardware>.rc: TWRP's, plus an import of ours
 	mkdir -p "$T/rd"
-	(cd "$T/rd" && gzip -dc "$T/ramdisk" | cpio -id --quiet init.recovery.qcom.rc system/etc/recovery.fstab)
+	(cd "$T/rd" && gzip -dc "$T/ramdisk" | cpio -id --quiet init.recovery.qcom.rc system/etc/recovery.fstab prop.default)
+	# ro.product.device is only derived from ro.product.<partition>.device at boot:
+	# set it outright, zips (this project's too) check it
+	grep -q '^ro.product.device=' "$T/rd/prop.default" || { cat "$T/rd/prop.default"; echo "ro.product.device=gts7xlwifi"; } > "$O/prop.default"
 	# Mainline names the bus soc@0: TWRP's rc waited 5 s for platform/soc/ and then
 	# failed to mount persist, efs and apnhlos
 	{ sed 's|/dev/block/platform/soc/|/dev/block/platform/soc@0/|g' "$T/rd/init.recovery.qcom.rc"; echo; echo "import /init.recovery.gts7xl.rc"; } > "$O/init.recovery.qcom.rc"

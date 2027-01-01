@@ -22,4 +22,5 @@ scripts/config --file "$B/.config" --set-str INITRAMFS_SOURCE "" --set-str CMDLI
 	-e CFG80211 -e MAC80211 -e RFKILL -e QRTR -e QRTR_MHI -e QRTR_SMD -e MHI_BUS -e QCOM_QMI_HELPERS \
 	-e ATH_COMMON -e ATH11K -e ATH11K_PCI -e POWER_SEQUENCING_QCOM_WCN -e PCI_PWRCTRL_PWRSEQ \
 	-e CRYPTO_CCM -e CRYPTO_GCM -e CRYPTO_LIB_ARC4
-ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- make -s O="$B" olddefconfig
+# LLVM=1 when the .config comes from a clang build (the Android kernel config)
+ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- make -s O="$B" ${LLVM:+LLVM=$LLVM} olddefconfig

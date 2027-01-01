@@ -33,7 +33,8 @@ on them.
 
 You need:
 - An SM-T970 with an **unlocked bootloader** and **TWRP** on `recovery`. Any TWRP for
-  gts7xlwifi works. This project's TWRP (`twrp-linux/`) also boots on the mainline kernel.
+  gts7xlwifi works. This project has its own (TWRP 3.7.1 on the mainline kernel); how to
+  get and flash it: [Getting TWRP](../README.md#getting-twrp).
 - The zip (`gts7xl-aosp17-<date>.zip`) and its `.sha256` file. Check the zip with
   `sha256sum -c gts7xl-aosp17-<date>.zip.sha256`.
 
