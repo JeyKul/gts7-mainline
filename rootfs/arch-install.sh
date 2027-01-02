@@ -18,8 +18,9 @@ rm -f "$A/etc/resolv.conf"; cp -L /etc/resolv.conf "$A/etc/resolv.conf"
 
 sed -i 's/^CheckSpace/#CheckSpace/' "$A/etc/pacman.conf"
 grep -q '^DisableSandbox' "$A/etc/pacman.conf" || sed -i '/^\[options\]/a DisableSandbox' "$A/etc/pacman.conf"
-# linux-firmware ships a generic amp firmware at the same path as the tablet's own
-sed -i 's|^#\?NoExtract *=.*|NoExtract = usr/lib/firmware/cirrus/cs35l41-dsp1-spk-prot.*|' "$A/etc/pacman.conf"
+# linux-firmware ships a generic amp firmware at the same path as the tablet's own;
+# NoUpgrade keeps Samsung's and leaves the package's version as .pacnew
+sed -i 's|^#\?NoUpgrade *=.*|NoUpgrade = usr/lib/firmware/cirrus/cs35l41-dsp1-spk-prot.*|' "$A/etc/pacman.conf"
 
 # The tablet's config must exist before services are enabled
 cp -a "$HERE/overlay/." "$A/"
