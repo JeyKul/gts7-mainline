@@ -158,7 +158,8 @@ fi
 sed -i 's/^CheckSpace/#CheckSpace/' $A/etc/pacman.conf
 sed -i 's/^#\?ParallelDownloads.*/ParallelDownloads = 12/' $A/etc/pacman.conf
 grep -q '^DisableSandbox' $A/etc/pacman.conf || sed -i '/^\[options\]/a DisableSandbox' $A/etc/pacman.conf
-sed -i 's|^#\?NoExtract *=.*|NoExtract = usr/lib/firmware/cirrus/cs35l41-dsp1-spk-prot.*|' $A/etc/pacman.conf
+# Keep Samsung's amp firmware; linux-firmware's generic files stay as .pacnew
+sed -i 's|^#\?NoUpgrade *=.*|NoUpgrade = usr/lib/firmware/cirrus/cs35l41-dsp1-spk-prot.*|' $A/etc/pacman.conf
 rm -f $A/etc/resolv.conf; cp /etc/resolv.conf $A/etc/resolv.conf
 for d in proc sys dev; do mount --bind /$d $A/$d; done
 cp /gts7xl/arch-setup.sh $A/tmp/arch-setup.sh

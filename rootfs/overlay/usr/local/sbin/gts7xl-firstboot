@@ -114,8 +114,9 @@ def video():
                 copy(f,out+(fw+'.mbn' if b==fw+'.mdt' else b))
 
 def vendor():
-    if os.path.exists(DEST+'/cirrus/cs35l41-dsp1-spk-prot.wmfw') and os.path.exists(DEST+'/cirrus/cs35l41-dsp1-spk-prot.bin'):
-        return
+    # Always copy the tablet's own amp firmware: linux-firmware-cirrus ships
+    # generic files at the same paths and NoUpgrade lets pacman extract them
+    # on a fresh install before first boot runs.
     dev=attach('vendor')
     try:
         # Stock vendor is EROFS, other ROMs may use ext4
